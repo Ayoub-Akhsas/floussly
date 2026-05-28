@@ -1,0 +1,187 @@
+"use client";
+
+import { useState } from "react";
+import { Plus, Wallet, TrendingDown, TrendingUp, PieChart } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { AddExpenseDialog } from "@/components/expenses/add-expense-dialog";
+import { CategoryBreakdown } from "@/components/dashboard/category-breakdown";
+import type { DashboardData } from "@/types";
+
+function formatCurrency(amount: number, currency: string) {
+  const symbols: Record<string, string> = {
+    MAD: "MAD",
+    EUR: "€",
+    USD: "$",
+  };
+  return `${symbols[currency] ?? currency} ${amount.toLocaleString()}`;
+}
+
+export function DashboardClient({ data }: { data: DashboardData }) {
+  const [addOpen, setAddOpen] = useState(false);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <p className="text-sm text-muted-foreground">
+            Your monthly spending overview
+          </p>
+        </div>
+        <Button onClick={() => setAddOpen(true)}>
+          <Plus className="mr-2 h-4 w-4" />
+          Add Expense
+        </Button>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Monthly Salary</CardTitle>
+            <Wallet className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {data.salary > 0
+                ? formatCurrency(data.salary, data.currency)
+                : "Not set"}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {data.salary === 0 && "Configure in settings"}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Total Spent</CardTitle>
+            <TrendingDown className="h-4 w-4 text-destructive" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-destructive">
+              {formatCurrency(data.totalSpent, data.currency)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              This month
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Remaining</CardTitle>
+            <TrendingUp className="h-4 w-4 text-green-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-500">
+              {formatCurrency(data.remaining, data.currency)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {data.spentPercentage}% used
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Daily Avg</CardTitle>
+            <PieChart className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {formatCurrency(data.dailyAverage, data.currency)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Per day this month
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {data.salary > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">
+              Budget Progress
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Progress value={data.spentPercentage} className="h-3" />
+            <div className="flex justify-between text-sm text-muted-foreground">
+              <span>
+                {formatCurrency(data.totalSpent, data.currency)} spent
+              </span>
+              <span>{data.spentPercentage}%</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">
+              Category Breakdown
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {data.categoryTotals.length > 0 ? (
+              <CategoryBreakdown categories={data.categoryTotals} currency={data.currency} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No expenses this month. Add your first expense!
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">
+              Recent Expenses
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {data.recentExpenses.length > 0 ? (
+              <div className="space-y-3">
+                {data.recentExpenses.map((exp) => (
+                  <div
+                    key={exp.id}
+                    className="flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: exp.category.color }}
+                      />
+                      <div>
+                        <p className="text-sm font-medium">
+                          {exp.description}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {exp.category.name}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-sm font-medium">
+                      -{formatCurrency(exp.amount, data.currency)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No expenses yet. Click "Add Expense" to get started.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <AddExpenseDialog open={addOpen} onOpenChange={setAddOpen} />
+    </div>
+  );
+}
