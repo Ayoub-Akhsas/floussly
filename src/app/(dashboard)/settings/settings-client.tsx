@@ -23,12 +23,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, Loader2, Plus } from "lucide-react";
+import { Trash2, Loader2, Plus, Eye, EyeOff } from "lucide-react";
 import type { Currency } from "@/types";
 
 const salarySchema = z.object({
   amount: z.number().positive("Salary must be positive"),
   currency: z.string().min(1, "Currency is required"),
+  currentSavings: z.number().min(0, "Savings cannot be negative").default(0),
 });
 
 const profileSchema = z.object({
@@ -54,11 +55,12 @@ type PasswordData = z.infer<typeof passwordSchema>;
 interface SettingsClientProps {
   user: { name: string; email: string };
   categories: { id: string; name: string; color: string }[];
-  salary: { amount: number; currency: string } | null;
+  salary: { amount: number; currency: string; currentSavings: number } | null;
 }
 
 export function SettingsClient({ user, categories, salary }: SettingsClientProps) {
   const router = useRouter();
+  const [isSavingsVisible, setIsSavingsVisible] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [addingCategory, setAddingCategory] = useState(false);
   const [deletingCategory, setDeletingCategory] = useState<string | null>(null);
@@ -77,6 +79,7 @@ export function SettingsClient({ user, categories, salary }: SettingsClientProps
     defaultValues: {
       amount: salary?.amount ?? 0,
       currency: salary?.currency ?? "MAD",
+      currentSavings: salary?.currentSavings ?? 0,
     },
   });
 
@@ -109,7 +112,7 @@ export function SettingsClient({ user, categories, salary }: SettingsClientProps
       const res = await fetch("/api/expenses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...data, type: "salary" }),
+        body: JSON.stringify({ ...data, type: "salary", currentSavings: data.currentSavings }),
       });
       if (!res.ok) throw new Error();
       toast.success("Salary updated");
@@ -379,6 +382,30 @@ export function SettingsClient({ user, categories, salary }: SettingsClientProps
                   <SelectItem value="USD">USD</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="flex-1 space-y-2">
+              <Label htmlFor="currentSavings">Total Savings (Capital)</Label>
+              <div className="relative">
+                <Input
+                  id="currentSavings"
+                  type={isSavingsVisible ? "number" : "password"}
+                  step="0.01"
+                  placeholder="0.00"
+                  className="pr-9"
+                  {...registerSalary("currentSavings", { valueAsNumber: true })}
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsSavingsVisible((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {isSavingsVisible ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
             </div>
             <Button type="submit" disabled={savingSalary}>
               {savingSalary && (

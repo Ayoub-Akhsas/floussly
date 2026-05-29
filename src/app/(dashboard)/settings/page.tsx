@@ -23,7 +23,7 @@ export default async function SettingsPage() {
     <SettingsClient
       user={{ name: session.user.name ?? "", email: session.user.email ?? "" }}
       categories={userCategories}
-      salary={salary ? { amount: Number(salary.amount), currency: salary.currency } : null}
+      salary={salary ? { amount: Number(salary.amount), currency: salary.currency, currentSavings: Number(salary.currentSavings) } : null}
     />
   );
 }

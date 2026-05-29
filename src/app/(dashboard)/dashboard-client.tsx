@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Wallet, TrendingDown, TrendingUp, PieChart } from "lucide-react";
+import { Plus, Wallet, TrendingDown, TrendingUp, PieChart, PiggyBank, Eye, EyeOff } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ function formatCurrency(amount: number, currency: string) {
 
 export function DashboardClient({ data }: { data: DashboardData }) {
   const [addOpen, setAddOpen] = useState(false);
+  const [isSavingsVisible, setIsSavingsVisible] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -96,6 +97,36 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             </div>
             <p className="text-xs text-muted-foreground">
               Per day this month
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Total Savings</CardTitle>
+            <div className="flex items-center gap-1.5">
+              <PiggyBank className="h-4 w-4 text-muted-foreground" />
+              <button
+                type="button"
+                onClick={() => setIsSavingsVisible((v) => !v)}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {isSavingsVisible ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {isSavingsVisible
+                ? formatCurrency(data.currentSavings, data.currency)
+                : "••••••"}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Current capital
             </p>
           </CardContent>
         </Card>

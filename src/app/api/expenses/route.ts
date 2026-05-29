@@ -204,6 +204,7 @@ export async function POST(request: Request) {
           .set({
             amount: body.amount.toString(),
             currency: body.currency ?? "MAD",
+            currentSavings: body.currentSavings?.toString(),
             updatedAt: new Date(),
           })
           .where(eq(salaryConfig.userId, session.user.id));
@@ -212,6 +213,7 @@ export async function POST(request: Request) {
           userId: session.user.id,
           amount: body.amount.toString(),
           currency: body.currency ?? "MAD",
+          currentSavings: body.currentSavings?.toString() ?? "0",
         });
       }
 

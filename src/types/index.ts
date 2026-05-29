@@ -32,6 +32,7 @@ export interface DashboardData {
   recentExpenses: ExpenseWithCategory[];
   dailyAverage: number;
   currency: Currency;
+  currentSavings: number;
 }
 
 export interface ExpenseFormData {

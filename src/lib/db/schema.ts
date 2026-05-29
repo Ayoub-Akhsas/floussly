@@ -119,5 +119,8 @@ export const salaryConfig = pgTable("salary_config", {
     .references(() => users.id, { onDelete: "cascade" }),
   amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
   currency: varchar("currency", { length: 3 }).notNull().default("MAD"),
+  currentSavings: decimal("currentSavings", { precision: 12, scale: 2 })
+    .notNull()
+    .default("0"),
   updatedAt: timestamp("updatedAt", { mode: "date" }).notNull().defaultNow(),
 });

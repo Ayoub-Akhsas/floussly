@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Trash2, Loader2, Pencil } from "lucide-react";
+import { Search, Trash2, Loader2, Pencil, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -41,6 +41,25 @@ interface ExpenseResponse {
 
 function formatCurrency(amount: number) {
   return `MAD ${amount.toLocaleString()}`;
+}
+
+function escapeCsv(value: string): string {
+  if (value.includes(",") || value.includes('"') || value.includes("\n")) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+function generateCsv(expenses: ExpenseItem[]): string {
+  const header = "Date,Description,Category,Amount (MAD)";
+  const rows = expenses.map((e) => {
+    const date = format(new Date(e.date), "yyyy-MM-dd");
+    const description = escapeCsv(e.description);
+    const category = escapeCsv(e.category?.name ?? "Uncategorized");
+    const amount = e.amount.toFixed(2);
+    return `${date},${description},${category},${amount}`;
+  });
+  return [header, ...rows].join("\r\n");
 }
 
 export function ExpensesClient({
@@ -161,6 +180,27 @@ export function ExpensesClient({
             <SelectItem value="amount_asc">Amount (Lowest)</SelectItem>
           </SelectContent>
         </Select>
+        <Button
+          variant="outline"
+          className="gap-1.5"
+          disabled={!data?.items.length}
+          onClick={() => {
+            if (!data?.items.length) return;
+            const csv = generateCsv(data.items);
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "floussly-expenses.csv";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }}
+        >
+          <Download className="h-4 w-4" />
+          Export to CSV
+        </Button>
       </div>
 
       <Card>

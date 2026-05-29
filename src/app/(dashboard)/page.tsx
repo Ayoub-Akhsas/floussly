@@ -20,6 +20,7 @@ async function getDashboardData(userId: string): Promise<DashboardData> {
       .then((r) => r[0]);
 
     const salaryAmount = salary ? Number(salary.amount) : 0;
+    const currentSavings = salary ? Number(salary.currentSavings) : 0;
     const currency = (salary?.currency ?? "MAD") as DashboardData["currency"];
 
     const monthExpenses = await db
@@ -92,6 +93,7 @@ async function getDashboardData(userId: string): Promise<DashboardData> {
 
     return {
       salary: salaryAmount,
+      currentSavings,
       totalSpent,
       remaining: Math.max(0, salaryAmount - totalSpent),
       spentPercentage:
