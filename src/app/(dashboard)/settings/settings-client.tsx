@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -23,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, Loader2, Plus, Eye, EyeOff } from "lucide-react";
+import { Trash2, Loader2, Plus, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import type { Currency } from "@/types";
 
 const salarySchema = z.object({
@@ -48,17 +49,30 @@ const passwordSchema = z
     path: ["confirmPassword"],
   });
 
+const setPasswordSchema = z
+  .object({
+    newPassword: z.string().min(6, "New password must be at least 6 characters"),
+    confirmPassword: z.string().min(6, "Please confirm your new password"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
 type SalaryData = z.infer<typeof salarySchema>;
 type ProfileData = z.infer<typeof profileSchema>;
 type PasswordData = z.infer<typeof passwordSchema>;
+type SetPasswordData = z.infer<typeof setPasswordSchema>;
 
 interface SettingsClientProps {
   user: { name: string; email: string };
   categories: { id: string; name: string; color: string }[];
   salary: { amount: number; currency: string; currentSavings: number } | null;
+  hasPassword: boolean;
+  hasGoogleLinked: boolean;
 }
 
-export function SettingsClient({ user, categories, salary }: SettingsClientProps) {
+export function SettingsClient({ user, categories, salary, hasPassword, hasGoogleLinked }: SettingsClientProps) {
   const router = useRouter();
   const [isSavingsVisible, setIsSavingsVisible] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -67,6 +81,9 @@ export function SettingsClient({ user, categories, salary }: SettingsClientProps
   const [savingSalary, setSavingSalary] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [savingSetPassword, setSavingSetPassword] = useState(false);
+  const [linkingGoogle, setLinkingGoogle] = useState(false);
+  const [unlinkingGoogle, setUnlinkingGoogle] = useState(false);
 
   const {
     register: registerSalary,
@@ -102,6 +119,15 @@ export function SettingsClient({ user, categories, salary }: SettingsClientProps
     formState: { errors: passwordErrors },
   } = useForm<PasswordData>({
     resolver: zodResolver(passwordSchema),
+  });
+
+  const {
+    register: registerSetPassword,
+    handleSubmit: handleSetPasswordSubmit,
+    reset: resetSetPassword,
+    formState: { errors: setPasswordErrors },
+  } = useForm<SetPasswordData>({
+    resolver: zodResolver(setPasswordSchema),
   });
 
   const currency = watchSalary("currency");
@@ -168,6 +194,63 @@ export function SettingsClient({ user, categories, salary }: SettingsClientProps
       toast.error(err instanceof Error ? err.message : "Failed to change password");
     } finally {
       setSavingPassword(false);
+    }
+  };
+
+  const onSetPasswordSubmit = async (data: SetPasswordData) => {
+    setSavingSetPassword(true);
+    try {
+      const res = await fetch("/api/user", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "password",
+          newPassword: data.newPassword,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error ?? "Failed to set password");
+      }
+      toast.success("Password set successfully");
+      resetSetPassword();
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to set password");
+    } finally {
+      setSavingSetPassword(false);
+    }
+  };
+
+  const handleLinkGoogle = async () => {
+    setLinkingGoogle(true);
+    try {
+      await signIn("google", { callbackUrl: "/settings" });
+    } catch {
+      toast.error("Failed to link Google account");
+    } finally {
+      setLinkingGoogle(false);
+    }
+  };
+
+  const handleUnlinkGoogle = async () => {
+    setUnlinkingGoogle(true);
+    try {
+      const res = await fetch("/api/user/unlink-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "google" }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error ?? "Failed to unlink account");
+      }
+      toast.success("Google account disconnected");
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to unlink account");
+    } finally {
+      setUnlinkingGoogle(false);
     }
   };
 
@@ -272,69 +355,180 @@ export function SettingsClient({ user, categories, salary }: SettingsClientProps
         </CardContent>
       </Card>
 
+      {hasPassword ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">
+              Change Password
+            </CardTitle>
+            <CardDescription>
+              Update your account password
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form
+              onSubmit={handlePasswordSubmit(onPasswordSubmit)}
+              className="space-y-4"
+            >
+              <div className="space-y-2">
+                <Label htmlFor="currentPassword">Current Password</Label>
+                <Input
+                  id="currentPassword"
+                  type="password"
+                  placeholder="Enter current password"
+                  {...registerPassword("currentPassword")}
+                />
+                {passwordErrors.currentPassword && (
+                  <p className="text-sm text-destructive">
+                    {passwordErrors.currentPassword.message}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="newPassword">New Password</Label>
+                <Input
+                  id="newPassword"
+                  type="password"
+                  placeholder="Enter new password"
+                  {...registerPassword("newPassword")}
+                />
+                {passwordErrors.newPassword && (
+                  <p className="text-sm text-destructive">
+                    {passwordErrors.newPassword.message}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  placeholder="Confirm new password"
+                  {...registerPassword("confirmPassword")}
+                />
+                {passwordErrors.confirmPassword && (
+                  <p className="text-sm text-destructive">
+                    {passwordErrors.confirmPassword.message}
+                  </p>
+                )}
+              </div>
+              <Button type="submit" disabled={savingPassword}>
+                {savingPassword && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                Change Password
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">
+              Set Password
+            </CardTitle>
+            <CardDescription>
+              Create a password for your account
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form
+              onSubmit={handleSetPasswordSubmit(onSetPasswordSubmit)}
+              className="space-y-4"
+            >
+              <div className="space-y-2">
+                <Label htmlFor="set-newPassword">New Password</Label>
+                <Input
+                  id="set-newPassword"
+                  type="password"
+                  placeholder="Enter new password"
+                  {...registerSetPassword("newPassword")}
+                />
+                {setPasswordErrors.newPassword && (
+                  <p className="text-sm text-destructive">
+                    {setPasswordErrors.newPassword.message}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="set-confirmPassword">Confirm New Password</Label>
+                <Input
+                  id="set-confirmPassword"
+                  type="password"
+                  placeholder="Confirm new password"
+                  {...registerSetPassword("confirmPassword")}
+                />
+                {setPasswordErrors.confirmPassword && (
+                  <p className="text-sm text-destructive">
+                    {setPasswordErrors.confirmPassword.message}
+                  </p>
+                )}
+              </div>
+              <Button type="submit" disabled={savingSetPassword}>
+                {savingSetPassword && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                Set Password
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">
-            Change Password
+            Connected Accounts
           </CardTitle>
           <CardDescription>
-            Update your account password
+            Link your accounts for easy sign-in
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form
-            onSubmit={handlePasswordSubmit(onPasswordSubmit)}
-            className="space-y-4"
-          >
-            <div className="space-y-2">
-              <Label htmlFor="currentPassword">Current Password</Label>
-              <Input
-                id="currentPassword"
-                type="password"
-                placeholder="Enter current password"
-                {...registerPassword("currentPassword")}
-              />
-              {passwordErrors.currentPassword && (
-                <p className="text-sm text-destructive">
-                  {passwordErrors.currentPassword.message}
-                </p>
-              )}
+          <div className="flex items-center justify-between rounded-lg border px-4 py-3">
+            <div className="flex items-center gap-3">
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
+                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+              </svg>
+              <span className="text-sm font-medium">Google</span>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="newPassword">New Password</Label>
-              <Input
-                id="newPassword"
-                type="password"
-                placeholder="Enter new password"
-                {...registerPassword("newPassword")}
-              />
-              {passwordErrors.newPassword && (
-                <p className="text-sm text-destructive">
-                  {passwordErrors.newPassword.message}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm New Password</Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                placeholder="Confirm new password"
-                {...registerPassword("confirmPassword")}
-              />
-              {passwordErrors.confirmPassword && (
-                <p className="text-sm text-destructive">
-                  {passwordErrors.confirmPassword.message}
-                </p>
-              )}
-            </div>
-            <Button type="submit" disabled={savingPassword}>
-              {savingPassword && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              Change Password
-            </Button>
-          </form>
+            {hasGoogleLinked ? (
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 text-xs text-green-500">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Connected
+                </div>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={handleUnlinkGoogle}
+                  disabled={unlinkingGoogle}
+                >
+                  {unlinkingGoogle ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    "Disconnect"
+                  )}
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleLinkGoogle}
+                disabled={linkingGoogle}
+              >
+                {linkingGoogle ? (
+                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                ) : null}
+                Connect
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
 

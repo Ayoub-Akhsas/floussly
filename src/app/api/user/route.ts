@@ -18,9 +18,9 @@ export async function PATCH(request: Request) {
     if (body.type === "password") {
       const { currentPassword, newPassword } = body;
 
-      if (!currentPassword || !newPassword) {
+      if (!newPassword) {
         return NextResponse.json(
-          { error: "Current password and new password are required" },
+          { error: "New password is required" },
           { status: 400 },
         );
       }
@@ -43,6 +43,12 @@ export async function PATCH(request: Request) {
       }
 
       if (user.passwordHash) {
+        if (!currentPassword) {
+          return NextResponse.json(
+            { error: "Current password is required" },
+            { status: 400 },
+          );
+        }
         const valid = await bcrypt.compare(currentPassword, user.passwordHash);
         if (!valid) {
           return NextResponse.json(
