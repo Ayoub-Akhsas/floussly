@@ -29,7 +29,7 @@ import type { Currency } from "@/types";
 const salarySchema = z.object({
   amount: z.number().positive("Salary must be positive"),
   currency: z.string().min(1, "Currency is required"),
-  currentSavings: z.number().min(0, "Savings cannot be negative").default(0),
+  currentSavings: z.number().min(0, "Savings cannot be negative"),
 });
 
 const profileSchema = z.object({
