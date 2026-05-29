@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
 
     const prompt =
       "You are a smart accountant. Analyze this receipt image. Extract the following details: 'title' (a short, concise name for the store or main item), 'amount' (the total numeric value as a float), and 'date' (the receipt date in YYYY-MM-DD format, or today's date if not found). Return ONLY a valid, minified JSON object with these exactly 3 keys. Do not include markdown formatting or any other text.";
