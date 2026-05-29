@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -44,9 +44,11 @@ interface Category {
 export function AddExpenseDialog({
   open,
   onOpenChange,
+  defaultValues,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  defaultValues?: { amount?: number; description?: string; date?: string };
 }) {
   const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -69,6 +71,17 @@ export function AddExpenseDialog({
   });
 
   const categoryId = watch("categoryId");
+
+  useEffect(() => {
+    if (defaultValues) {
+      reset({
+        amount: defaultValues.amount ?? 0,
+        description: defaultValues.description ?? "",
+        date: defaultValues.date ?? new Date().toISOString().split("T")[0],
+        categoryId: "",
+      });
+    }
+  }, [defaultValues, reset]);
 
   useEffect(() => {
     fetch("/api/expenses?type=categories")
