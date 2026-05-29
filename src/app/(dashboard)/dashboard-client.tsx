@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AddExpenseDialog } from "@/components/expenses/add-expense-dialog";
+import { ScanReceiptButton } from "@/components/expenses/scan-receipt-button";
 import { CategoryBreakdown } from "@/components/dashboard/category-breakdown";
 import type { DashboardData } from "@/types";
 
@@ -22,6 +23,7 @@ function formatCurrency(amount: number, currency: string) {
 export function DashboardClient({ data }: { data: DashboardData }) {
   const [addOpen, setAddOpen] = useState(false);
   const [isSavingsVisible, setIsSavingsVisible] = useState(false);
+  const [scanData, setScanData] = useState<{ amount: number; description: string; date: string } | null>(null);
 
   return (
     <div className="space-y-6">
@@ -32,10 +34,19 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             Your monthly spending overview
           </p>
         </div>
-        <Button onClick={() => setAddOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Expense
-        </Button>
+        <div className="flex items-center gap-2">
+          <ScanReceiptButton
+            variant="outline"
+            onScanComplete={(data) => {
+              setScanData(data);
+              setAddOpen(true);
+            }}
+          />
+          <Button onClick={() => setAddOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Expense
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -212,7 +223,32 @@ export function DashboardClient({ data }: { data: DashboardData }) {
         </Card>
       </div>
 
-      <AddExpenseDialog open={addOpen} onOpenChange={setAddOpen} />
+      <AddExpenseDialog
+        open={addOpen}
+        onOpenChange={(open) => {
+          setAddOpen(open);
+          if (!open) setScanData(null);
+        }}
+        defaultValues={scanData ?? undefined}
+        hideTrigger
+      />
+
+      <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-3">
+        <ScanReceiptButton
+          isFloating
+          onScanComplete={(data) => {
+            setScanData(data);
+            setAddOpen(true);
+          }}
+        />
+        <Button
+          size="icon"
+          className="h-12 w-12 rounded-full shadow-lg"
+          onClick={() => setAddOpen(true)}
+        >
+          <Plus className="h-6 w-6" />
+        </Button>
+      </div>
     </div>
   );
 }

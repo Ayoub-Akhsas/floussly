@@ -45,10 +45,12 @@ export function AddExpenseDialog({
   open,
   onOpenChange,
   defaultValues,
+  hideTrigger,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultValues?: { amount?: number; description?: string; date?: string };
+  hideTrigger?: boolean;
 }) {
   const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -135,12 +137,14 @@ export function AddExpenseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger
-        className="fixed bottom-6 right-6 z-40"
-        render={<Button size="icon" className="h-14 w-14 rounded-full shadow-lg" />}
-      >
-        <Plus className="h-6 w-6" />
-      </DialogTrigger>
+      {!hideTrigger && (
+        <DialogTrigger
+          className="fixed bottom-6 right-6 z-40"
+          render={<Button size="icon" className="h-14 w-14 rounded-full shadow-lg" />}
+        >
+          <Plus className="h-6 w-6" />
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add Expense</DialogTitle>
