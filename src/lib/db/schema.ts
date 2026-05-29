@@ -93,6 +93,23 @@ export const expenses = pgTable("expenses", {
   createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
 });
 
+export const subscriptions = pgTable("subscriptions", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("userId")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+  billingCycle: varchar("billingCycle", { length: 20 }).notNull(),
+  categoryId: text("categoryId")
+    .notNull()
+    .references(() => categories.id, { onDelete: "restrict" }),
+  nextBillingDate: timestamp("nextBillingDate", { mode: "date" }).notNull(),
+  createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+});
+
 export const salaryConfig = pgTable("salary_config", {
   id: text("id")
     .primaryKey()

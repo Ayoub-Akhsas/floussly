@@ -12,6 +12,8 @@ import {
   Menu,
   X,
   Wallet,
+  Repeat,
+  Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -21,13 +23,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/expenses", label: "Expenses", icon: Receipt },
+  { href: "/subscriptions", label: "Subscriptions", icon: Repeat },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
@@ -48,6 +51,26 @@ export function DashboardShell({
     .join("")
     .toUpperCase()
     .slice(0, 2);
+
+  const [notifications, setNotifications] = useState<{ id: string; name: string; amount: number; billingCycle: string; nextBillingDate: string }[]>([]);
+
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const res = await fetch("/api/notifications");
+      if (res.ok) {
+        const data = await res.json();
+        setNotifications(data);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 60000);
+    return () => clearInterval(interval);
+  }, [fetchNotifications]);
 
   return (
     <div className="flex min-h-screen">
@@ -119,6 +142,35 @@ export function DashboardShell({
             )}
           </Button>
           <div className="flex-1" />
+          <DropdownMenu>
+            <DropdownMenuTrigger className="relative flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+              <Bell className="h-5 w-5" />
+              {notifications.length > 0 && (
+                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background" />
+              )}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72">
+              {notifications.length === 0 ? (
+                <div className="px-3 py-6 text-center text-sm text-muted-foreground">
+                  No upcoming due subscriptions
+                </div>
+              ) : (
+                notifications.map((n) => {
+                  const d = new Date(n.nextBillingDate);
+                  const now = new Date();
+                  const isOverdue = d < now;
+                  return (
+                    <DropdownMenuItem key={n.id} className="flex flex-col items-start gap-0.5 px-3 py-2.5 cursor-default" disabled>
+                      <span className="text-sm font-medium">{n.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        MAD {n.amount.toLocaleString()} · {isOverdue ? "Overdue" : "Due"} {d.toLocaleDateString()}
+                      </span>
+                    </DropdownMenuItem>
+                  );
+                })
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger className="cursor-pointer">
