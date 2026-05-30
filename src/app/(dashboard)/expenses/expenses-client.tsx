@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Trash2, Loader2, Pencil, Download, Plus } from "lucide-react";
+import { Search, Trash2, Loader2, Pencil, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -18,6 +18,7 @@ import { format } from "date-fns";
 import { EditExpenseDialog } from "@/components/expenses/edit-expense-dialog";
 import { AddExpenseDialog } from "@/components/expenses/add-expense-dialog";
 import { ScanReceiptButton } from "@/components/expenses/scan-receipt-button";
+import { ExpandableSpeedDial } from "@/components/layout/expandable-speed-dial";
 
 interface Category {
   id: string;
@@ -313,19 +314,10 @@ export function ExpensesClient({
         hideTrigger
       />
 
-      <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-3">
-        <ScanReceiptButton
-          isFloating
-          onScanComplete={handleScanComplete}
-        />
-        <Button
-          size="icon"
-          className="h-12 w-12 rounded-full shadow-lg"
-          onClick={() => setAddDialogOpen(true)}
-        >
-          <Plus className="h-6 w-6" />
-        </Button>
-      </div>
+      <ExpandableSpeedDial
+        onAddExpense={() => setAddDialogOpen(true)}
+        onScanComplete={handleScanComplete}
+      />
 
       <EditExpenseDialog
         open={editingExpense !== null}

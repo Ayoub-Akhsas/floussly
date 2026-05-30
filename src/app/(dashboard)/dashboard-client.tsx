@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Wallet, TrendingDown, TrendingUp, PieChart, PiggyBank, Eye, EyeOff } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Plus, Wallet, TrendingDown, TrendingUp, PieChart, PiggyBank, Eye, EyeOff, ChevronDown, ChevronUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { AddExpenseDialog } from "@/components/expenses/add-expense-dialog";
 import { ScanReceiptButton } from "@/components/expenses/scan-receipt-button";
+import { ExpandableSpeedDial } from "@/components/layout/expandable-speed-dial";
 import { CategoryBreakdown } from "@/components/dashboard/category-breakdown";
 import type { DashboardData } from "@/types";
 
@@ -24,6 +25,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
   const [addOpen, setAddOpen] = useState(false);
   const [isSavingsVisible, setIsSavingsVisible] = useState(false);
   const [scanData, setScanData] = useState<{ amount: number; description: string; date: string } | null>(null);
+  const [showAllCards, setShowAllCards] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -49,14 +51,14 @@ export function DashboardClient({ data }: { data: DashboardData }) {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Monthly Salary</CardTitle>
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-xl md:text-2xl font-bold">
               {data.salary > 0
                 ? formatCurrency(data.salary, data.currency)
                 : "Not set"}
@@ -73,7 +75,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             <TrendingDown className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">
+            <div className="text-xl md:text-2xl font-bold text-destructive">
               {formatCurrency(data.totalSpent, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -88,7 +90,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             <TrendingUp className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-500">
+            <div className="text-xl md:text-2xl font-bold text-green-500">
               {formatCurrency(data.remaining, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -103,7 +105,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             <PieChart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-xl md:text-2xl font-bold">
               {formatCurrency(data.dailyAverage, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -112,36 +114,66 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Savings</CardTitle>
-            <div className="flex items-center gap-1.5">
-              <PiggyBank className="h-4 w-4 text-muted-foreground" />
-              <button
-                type="button"
-                onClick={() => setIsSavingsVisible((v) => !v)}
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {isSavingsVisible ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {isSavingsVisible
-                ? formatCurrency(data.currentSavings, data.currency)
-                : "••••••"}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Current capital
-            </p>
-          </CardContent>
-        </Card>
       </div>
+
+      <div className="flex justify-center">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowAllCards((prev) => !prev)}
+          className="gap-1 text-muted-foreground"
+        >
+          {showAllCards ? (
+            <>Show Less <ChevronUp className="h-4 w-4" /></>
+          ) : (
+            <>Show More <ChevronDown className="h-4 w-4" /></>
+          )}
+        </Button>
+      </div>
+
+      <AnimatePresence>
+        {showAllCards && (
+          <motion.div
+            key="extra-cards"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.2 }}
+          >
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="text-sm font-medium">Total Savings</CardTitle>
+                  <div className="flex items-center gap-1.5">
+                    <PiggyBank className="h-4 w-4 text-muted-foreground" />
+                    <button
+                      type="button"
+                      onClick={() => setIsSavingsVisible((v) => !v)}
+                      className="text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {isSavingsVisible ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-xl md:text-2xl font-bold">
+                    {isSavingsVisible
+                      ? formatCurrency(data.currentSavings, data.currency)
+                      : "••••••"}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Current capital
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {data.salary > 0 && (
         <Card>
@@ -233,22 +265,13 @@ export function DashboardClient({ data }: { data: DashboardData }) {
         hideTrigger
       />
 
-      <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-3">
-        <ScanReceiptButton
-          isFloating
-          onScanComplete={(data) => {
-            setScanData(data);
-            setAddOpen(true);
-          }}
-        />
-        <Button
-          size="icon"
-          className="h-12 w-12 rounded-full shadow-lg"
-          onClick={() => setAddOpen(true)}
-        >
-          <Plus className="h-6 w-6" />
-        </Button>
-      </div>
+      <ExpandableSpeedDial
+        onAddExpense={() => setAddOpen(true)}
+        onScanComplete={(data) => {
+          setScanData(data);
+          setAddOpen(true);
+        }}
+      />
     </div>
   );
 }
