@@ -37,11 +37,11 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 border-r bg-card transition-transform duration-200 lg:static lg:translate-x-0",
+        "fixed inset-y-0 left-0 z-50 w-64 !bg-white/40 dark:!bg-white/[0.04] backdrop-blur-2xl !border-r !border-white/70 dark:!border-white/[0.15] !shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:!shadow-[0_8px_32px_0_rgba(0,0,0,0.4)] transition-transform duration-200 lg:static lg:translate-x-0",
         mobileOpen ? "translate-x-0" : "-translate-x-full",
       )}
     >
-      <div className="flex h-14 items-center gap-2 border-b px-6">
+      <div className="flex h-14 items-center gap-2 !border-b !border-white/70 dark:!border-white/[0.15] px-6">
         <Wallet className="h-5 w-5 text-primary" />
         <span className="font-semibold">Floussly</span>
       </div>

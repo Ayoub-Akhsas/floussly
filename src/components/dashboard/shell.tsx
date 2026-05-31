@@ -65,7 +65,7 @@ export function DashboardShell({
       )}
 
       <div className="flex flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-4 !bg-white/40 dark:!bg-white/[0.04] backdrop-blur-2xl !border-b !border-white/70 dark:!border-white/[0.15] px-4 lg:px-6">
           <Button
             variant="ghost"
             size="icon"
@@ -127,7 +127,7 @@ export function DashboardShell({
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
-        <main className="flex-1 bg-accent p-4 lg:p-6">{children}</main>
+        <main className="flex-1 p-4 lg:p-6">{children}</main>
       </div>
     </div>
   );
