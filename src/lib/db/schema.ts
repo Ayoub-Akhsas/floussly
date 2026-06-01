@@ -87,8 +87,8 @@ export const expenses = pgTable("expenses", {
   amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
   description: varchar("description", { length: 255 }).notNull(),
   categoryId: text("categoryId")
-    .notNull()
     .references(() => categories.id, { onDelete: "restrict" }),
+  type: varchar("type", { length: 10 }).notNull().default("expense"),
   date: timestamp("date", { mode: "date" }).notNull().defaultNow(),
   createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
 });

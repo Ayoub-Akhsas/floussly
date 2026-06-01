@@ -1,16 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Wallet, TrendingDown, TrendingUp, PieChart, PiggyBank, Eye, EyeOff, ChevronDown, ChevronUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { AddExpenseDialog } from "@/components/expenses/add-expense-dialog";
+import { AddIncomeDialog } from "@/components/income/add-income-dialog";
 import { ScanReceiptButton } from "@/components/expenses/scan-receipt-button";
 import { ExpandableSpeedDial } from "@/components/layout/expandable-speed-dial";
 import { CategoryBreakdown } from "@/components/dashboard/category-breakdown";
 import type { DashboardData } from "@/types";
+
+const CYCLE_DAY = 25;
+
+const getCurrentCycleDates = () => {
+  const today = new Date();
+  let cycleStart, cycleEnd;
+
+  if (today.getDate() >= CYCLE_DAY) {
+    cycleStart = new Date(today.getFullYear(), today.getMonth(), CYCLE_DAY);
+    cycleEnd = new Date(today.getFullYear(), today.getMonth() + 1, CYCLE_DAY - 1, 23, 59, 59);
+  } else {
+    cycleStart = new Date(today.getFullYear(), today.getMonth() - 1, CYCLE_DAY);
+    cycleEnd = new Date(today.getFullYear(), today.getMonth(), CYCLE_DAY - 1, 23, 59, 59);
+  }
+
+  return { cycleStart, cycleEnd };
+};
 
 function formatCurrency(amount: number, currency: string) {
   const symbols: Record<string, string> = {
@@ -18,22 +36,95 @@ function formatCurrency(amount: number, currency: string) {
     EUR: "€",
     USD: "$",
   };
-  return `${symbols[currency] ?? currency} ${amount.toLocaleString()}`;
+  return `${symbols[currency] ?? currency} ${(amount || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
+
+function RecentExpensesList({ expenses, currency }: { expenses: DashboardData["recentExpenses"]; currency: string }) {
+  const [showAll, setShowAll] = useState(false);
+  const display = showAll ? expenses : expenses.slice(0, 3);
+
+  return (
+    <>
+      <div className="space-y-3">
+        {display.map((exp) => (
+          <div
+            key={exp.id}
+            className="flex items-center justify-between"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: exp.category?.color ?? "#6366f1" }}
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-medium truncate">
+                  {exp.description}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {exp.category?.name ?? "Uncategorized"}
+                </p>
+              </div>
+            </div>
+            <span className="text-sm font-medium shrink-0 ml-2">
+              -{formatCurrency(exp.amount, currency)}
+            </span>
+          </div>
+        ))}
+      </div>
+      {expenses.length > 3 && (
+        <button
+          onClick={() => setShowAll(!showAll)}
+          className="mt-3 flex w-full items-center justify-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors md:hidden"
+        >
+          {showAll ? (
+            <>Show Less <ChevronUp className="h-4 w-4" /></>
+          ) : (
+            <>Show All ({expenses.length}) <ChevronDown className="h-4 w-4" /></>
+          )}
+        </button>
+      )}
+    </>
+  );
+}
+
+const baseCapital = 21422;
 
 export function DashboardClient({ data }: { data: DashboardData }) {
   const [addOpen, setAddOpen] = useState(false);
+  const [addIncomeOpen, setAddIncomeOpen] = useState(false);
   const [isSavingsVisible, setIsSavingsVisible] = useState(false);
   const [scanData, setScanData] = useState<{ amount: number; description: string; date: string } | null>(null);
   const [showAllCards, setShowAllCards] = useState(false);
 
+  const currentMonthExpenses = useMemo(() => data.totalSpent ?? 0, [data.totalSpent]);
+
+  const dynamicTotalSavings = useMemo(() => {
+    return baseCapital + (data.totalLifetimeIncome ?? 0) - (data.totalLifetimeExpenses ?? 0);
+  }, [data.totalLifetimeIncome, data.totalLifetimeExpenses]);
+
+  const dynamicRemaining = useMemo(() => {
+    return (data.currentCycleIncome ?? 0) - currentMonthExpenses;
+  }, [data.currentCycleIncome, currentMonthExpenses]);
+
+  const spentPercentage = useMemo(() => {
+    if ((data.currentCycleIncome ?? 0) === 0) return 0;
+    return Math.round((currentMonthExpenses / (data.currentCycleIncome ?? 0)) * 100);
+  }, [currentMonthExpenses, data.currentCycleIncome]);
+
+  const daysInCycle = useMemo(() => {
+    const { cycleStart } = getCurrentCycleDates();
+    const now = new Date();
+    const msInDay = 1000 * 60 * 60 * 24;
+    return Math.max(1, Math.floor((now.getTime() - cycleStart.getTime()) / msInDay) + 1);
+  }, []);
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start mb-8 w-full gap-4 pt-10 md:pt-0">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end w-full mb-8 gap-6">
         <div>
-          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <h1 className="text-xl md:text-2xl font-bold">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
-            Your monthly spending overview
+            Your cycle spending overview
           </p>
         </div>
         <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-10 overflow-x-auto pb-2 md:pb-0">
@@ -44,6 +135,10 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               setAddOpen(true);
             }}
           />
+          <Button variant="outline" onClick={() => setAddIncomeOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Income
+          </Button>
           <Button onClick={() => setAddOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add Expense
@@ -54,17 +149,15 @@ export function DashboardClient({ data }: { data: DashboardData }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Monthly Salary</CardTitle>
+            <CardTitle className="text-sm font-medium">Cycle Income</CardTitle>
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-xl md:text-2xl font-bold">
-              {data.salary > 0
-                ? formatCurrency(data.salary, data.currency)
-                : "Not set"}
+            <div className="text-lg md:text-2xl font-bold">
+              {formatCurrency(data.currentCycleIncome, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {data.salary === 0 && "Configure in settings"}
+              Added this cycle
             </p>
           </CardContent>
         </Card>
@@ -75,11 +168,11 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             <TrendingDown className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
-            <div className="text-xl md:text-2xl font-bold text-destructive">
-              {formatCurrency(data.totalSpent, data.currency)}
+            <div className="text-lg md:text-2xl font-bold text-destructive">
+              {formatCurrency(currentMonthExpenses, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
-              This month
+              This cycle
             </p>
           </CardContent>
         </Card>
@@ -90,11 +183,11 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             <TrendingUp className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-xl md:text-2xl font-bold text-green-500">
-              {formatCurrency(data.remaining, data.currency)}
+            <div className="text-lg md:text-2xl font-bold text-green-500">
+              {formatCurrency(dynamicRemaining, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {data.spentPercentage}% used
+              {spentPercentage}% used
             </p>
           </CardContent>
         </Card>
@@ -105,11 +198,11 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             <PieChart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-xl md:text-2xl font-bold">
-              {formatCurrency(data.dailyAverage, data.currency)}
+            <div className="text-lg md:text-2xl font-bold">
+              {formatCurrency(Math.round((currentMonthExpenses / daysInCycle) * 100) / 100, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
-              Per day this month
+              Per day this cycle
             </p>
           </CardContent>
         </Card>
@@ -160,9 +253,9 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-xl md:text-2xl font-bold">
+                  <div className="text-lg md:text-2xl font-bold">
                     {isSavingsVisible
-                      ? formatCurrency(data.currentSavings, data.currency)
+                      ? formatCurrency(dynamicTotalSavings, data.currency)
                       : "••••••"}
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -175,24 +268,22 @@ export function DashboardClient({ data }: { data: DashboardData }) {
         )}
       </AnimatePresence>
 
-      {data.salary > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">
-              Budget Progress
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Progress value={data.spentPercentage} className="h-3" />
-            <div className="flex justify-between text-sm text-muted-foreground">
-              <span>
-                {formatCurrency(data.totalSpent, data.currency)} spent
-              </span>
-              <span>{data.spentPercentage}%</span>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium">
+            Budget Progress
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Progress value={spentPercentage} className="h-3" />
+          <div className="flex justify-between text-sm text-muted-foreground">
+            <span>
+              {formatCurrency(currentMonthExpenses, data.currency)} spent
+            </span>
+            <span>{spentPercentage}%</span>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
@@ -203,10 +294,12 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           </CardHeader>
           <CardContent>
             {data.categoryTotals.length > 0 ? (
-              <CategoryBreakdown categories={data.categoryTotals} currency={data.currency} />
+              <div className="w-full overflow-x-auto">
+                <CategoryBreakdown categories={data.categoryTotals} currency={data.currency} />
+              </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                No expenses this month. Add your first expense!
+                No expenses this cycle. Add your first expense!
               </p>
             )}
           </CardContent>
@@ -220,31 +313,8 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           </CardHeader>
           <CardContent>
             {data.recentExpenses.length > 0 ? (
-              <div className="space-y-3">
-                {data.recentExpenses.map((exp) => (
-                  <div
-                    key={exp.id}
-                    className="flex items-center justify-between"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: exp.category.color }}
-                      />
-                      <div>
-                        <p className="text-sm font-medium">
-                          {exp.description}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {exp.category.name}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-sm font-medium">
-                      -{formatCurrency(exp.amount, data.currency)}
-                    </span>
-                  </div>
-                ))}
+              <div className="w-full overflow-x-auto">
+                <RecentExpensesList expenses={data.recentExpenses} currency={data.currency} />
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
@@ -265,8 +335,16 @@ export function DashboardClient({ data }: { data: DashboardData }) {
         hideTrigger
       />
 
+      <AddIncomeDialog
+        open={addIncomeOpen}
+        onOpenChange={setAddIncomeOpen}
+        defaultAmount={data.defaultSalary}
+        defaultDescription="Monthly Salary"
+      />
+
       <ExpandableSpeedDial
         onAddExpense={() => setAddOpen(true)}
+        onAddIncome={() => setAddIncomeOpen(true)}
         onScanComplete={(data) => {
           setScanData(data);
           setAddOpen(true);

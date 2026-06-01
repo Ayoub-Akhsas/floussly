@@ -316,6 +316,7 @@ export function ExpensesClient({
 
       <ExpandableSpeedDial
         onAddExpense={() => setAddDialogOpen(true)}
+        onAddIncome={() => {}}
         onScanComplete={handleScanComplete}
       />
 

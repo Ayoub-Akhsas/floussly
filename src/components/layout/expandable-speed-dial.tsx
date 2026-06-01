@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Receipt } from "lucide-react";
+import { Plus, Receipt, Wallet } from "lucide-react";
 import { ScanReceiptButton } from "@/components/expenses/scan-receipt-button";
 import type { ScanResult } from "@/components/expenses/scan-receipt-button";
 import { Button } from "@/components/ui/button";
 
 interface ExpandableSpeedDialProps {
   onAddExpense: () => void;
+  onAddIncome: () => void;
   onScanComplete: (data: ScanResult) => void;
 }
 
@@ -33,7 +34,7 @@ const itemVariants = {
   exit: { opacity: 0, y: 20, scale: 0.8 },
 };
 
-export function ExpandableSpeedDial({ onAddExpense, onScanComplete }: ExpandableSpeedDialProps) {
+export function ExpandableSpeedDial({ onAddExpense, onAddIncome, onScanComplete }: ExpandableSpeedDialProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
@@ -70,6 +71,18 @@ export function ExpandableSpeedDial({ onAddExpense, onScanComplete }: Expandable
                     setIsExpanded(false);
                   }}
                 />
+              </motion.div>
+              <motion.div key="add-income" variants={itemVariants}>
+                <Button
+                  size="icon"
+                  className="h-12 w-12 rounded-full shadow-lg"
+                  onClick={() => {
+                    onAddIncome();
+                    setIsExpanded(false);
+                  }}
+                >
+                  <Wallet className="h-6 w-6" />
+                </Button>
               </motion.div>
               <motion.div key="add-expense" variants={itemVariants}>
                 <Button

@@ -28,7 +28,12 @@ export async function GET(request: Request) {
     const allExpenses = await db
       .select()
       .from(expenses)
-      .where(eq(expenses.userId, session.user.id))
+      .where(
+        and(
+          eq(expenses.userId, session.user.id),
+          eq(expenses.type, "expense"),
+        ),
+      )
       .orderBy(expenses.date);
 
     const allCategories = await db
@@ -45,10 +50,12 @@ export async function GET(request: Request) {
       const d = new Date(exp.date);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       monthlyMap.set(key, (monthlyMap.get(key) ?? 0) + Number(exp.amount));
-      categoryTotals.set(
-        exp.categoryId,
-        (categoryTotals.get(exp.categoryId) ?? 0) + Number(exp.amount),
-      );
+      if (exp.categoryId) {
+        categoryTotals.set(
+          exp.categoryId,
+          (categoryTotals.get(exp.categoryId) ?? 0) + Number(exp.amount),
+        );
+      }
     }
 
     const monthlyData = Array.from(monthlyMap.entries())
@@ -106,8 +113,12 @@ export async function GET(request: Request) {
   const dateFrom = searchParams.get("from") ?? "";
   const dateTo = searchParams.get("to") ?? "";
   const sort = searchParams.get("sort") ?? "date_desc";
+  const typeFilter = searchParams.get("type") ?? "expense";
 
-  const conditions = [eq(expenses.userId, session.user.id)];
+  const conditions = [
+    eq(expenses.userId, session.user.id),
+    eq(expenses.type, typeFilter),
+  ];
 
   if (search) {
     conditions.push(
@@ -151,7 +162,7 @@ export async function GET(request: Request) {
   const itemsWithCategory = items.map((e) => ({
     ...e,
     amount: Number(e.amount),
-    category: catMap.get(e.categoryId) ?? null,
+    category: e.categoryId ? (catMap.get(e.categoryId) ?? null) : null,
   }));
 
   const totalResult = await db
@@ -222,13 +233,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true });
     }
 
+    const isIncome = body.type === "income";
+
     const exp = await db
       .insert(expenses)
       .values({
         userId: session.user.id,
         amount: body.amount.toString(),
         description: body.description,
-        categoryId: body.categoryId,
+        categoryId: isIncome ? null : body.categoryId,
+        type: body.type ?? "expense",
         date: new Date(body.date),
       })
       .returning();

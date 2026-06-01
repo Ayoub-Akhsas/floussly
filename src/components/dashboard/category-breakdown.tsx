@@ -6,7 +6,7 @@ function formatCurrency(amount: number, currency: string) {
     EUR: "€",
     USD: "$",
   };
-  return `${symbols[currency] ?? currency} ${amount.toLocaleString()}`;
+  return `${symbols[currency] ?? currency} ${(amount || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
 export function CategoryBreakdown({

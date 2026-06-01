@@ -5,14 +5,15 @@ export interface ExpenseWithCategory {
   userId: string;
   amount: number;
   description: string;
-  categoryId: string;
+  categoryId: string | null;
+  type: "income" | "expense";
   date: Date;
   createdAt: Date;
   category: {
     name: string;
     color: string;
     icon: string;
-  };
+  } | null;
 }
 
 export interface CategoryTotal {
@@ -24,15 +25,21 @@ export interface CategoryTotal {
 }
 
 export interface DashboardData {
-  salary: number;
   totalSpent: number;
-  remaining: number;
-  spentPercentage: number;
+  currentCycleIncome: number;
+  totalLifetimeIncome: number;
+  totalLifetimeExpenses: number;
   categoryTotals: CategoryTotal[];
   recentExpenses: ExpenseWithCategory[];
   dailyAverage: number;
+  defaultSalary: number;
   currency: Currency;
-  currentSavings: number;
+}
+
+export interface IncomeFormData {
+  amount: number;
+  description: string;
+  date: string;
 }
 
 export interface ExpenseFormData {

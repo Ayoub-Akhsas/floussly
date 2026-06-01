@@ -55,55 +55,56 @@ export function DashboardShell({
       <MobileNav />
 
       <div className="flex flex-1 flex-col lg:pl-[112px]">
-
-        <div className="absolute top-6 right-6 md:top-8 md:right-8 flex items-center gap-4 z-50">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="relative flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
-              <Bell className="h-5 w-5" />
-              {notifications.length > 0 && (
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background" />
-              )}
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-72">
-              {notifications.length === 0 ? (
-                <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-                  No upcoming due subscriptions
-                </div>
-              ) : (
-                notifications.map((n) => {
-                  const d = new Date(n.nextBillingDate);
-                  const now = new Date();
-                  const isOverdue = d < now;
-                  return (
-                    <DropdownMenuItem key={n.id} className="flex flex-col items-start gap-0.5 px-3 py-2.5 cursor-default" disabled>
-                      <span className="text-sm font-medium">{n.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        MAD {n.amount.toLocaleString()} · {isOverdue ? "Overdue" : "Due"} {d.toLocaleDateString()}
-                      </span>
-                    </DropdownMenuItem>
-                  );
-                })
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <DropdownMenu>
-            <DropdownMenuTrigger className="cursor-pointer">
-              <Avatar className="h-8 w-8">
-                <AvatarFallback className="text-xs">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => window.location.href = "/settings"}>
-                Settings
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => signOut({ callbackUrl: "/login" })}>
-                Sign Out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <header className="w-full h-20 flex justify-end items-center px-6 md:px-8 bg-transparent z-40 shrink-0">
+          <div className="flex items-center gap-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger className="relative flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+                <Bell className="h-5 w-5" />
+                {notifications.length > 0 && (
+                  <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background" />
+                )}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                {notifications.length === 0 ? (
+                  <div className="px-3 py-6 text-center text-sm text-muted-foreground">
+                    No upcoming due subscriptions
+                  </div>
+                ) : (
+                  notifications.map((n) => {
+                    const d = new Date(n.nextBillingDate);
+                    const now = new Date();
+                    const isOverdue = d < now;
+                    return (
+                      <DropdownMenuItem key={n.id} className="flex flex-col items-start gap-0.5 px-3 py-2.5 cursor-default" disabled>
+                        <span className="text-sm font-medium">{n.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          MAD {n.amount.toLocaleString()} · {isOverdue ? "Overdue" : "Due"} {d.toLocaleDateString()}
+                        </span>
+                      </DropdownMenuItem>
+                    );
+                  })
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger className="cursor-pointer">
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className="text-xs">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => window.location.href = "/settings"}>
+                  Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => signOut({ callbackUrl: "/login" })}>
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
 
         <main className="flex-1 p-4 pb-24 lg:p-8 lg:pb-8">{children}</main>
       </div>
