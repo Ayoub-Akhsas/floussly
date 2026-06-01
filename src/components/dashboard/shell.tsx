@@ -1,8 +1,7 @@
 "use client";
 
 import { signOut, useSession } from "next-auth/react";
-import { Menu, X, Bell } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Bell } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -11,8 +10,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useState, useEffect, useCallback } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Sidebar } from "@/components/layout/sidebar";
+import { MobileNav } from "@/components/layout/mobile-nav";
 
 export function DashboardShell({
   children,
@@ -21,7 +20,6 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   const { data: session } = useSession();
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   const initials = (session?.user?.name ?? "U")
     .split(" ")
@@ -52,33 +50,13 @@ export function DashboardShell({
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar
-        mobileOpen={mobileOpen}
-        onMobileClose={() => setMobileOpen(false)}
-      />
+      <Sidebar mobileOpen={false} onMobileClose={() => {}} />
 
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
+      <MobileNav />
 
-      <div className="flex flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-4 !bg-white/40 dark:!bg-white/[0.04] backdrop-blur-2xl !border-b !border-white/70 dark:!border-white/[0.15] px-4 lg:px-6">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            onClick={() => setMobileOpen(true)}
-          >
-            {mobileOpen ? (
-              <X className="h-5 w-5" />
-            ) : (
-              <Menu className="h-5 w-5" />
-            )}
-          </Button>
-          <div className="flex-1" />
+      <div className="flex flex-1 flex-col lg:pl-[112px]">
+
+        <div className="absolute top-6 right-6 md:top-8 md:right-8 flex items-center gap-4 z-50">
           <DropdownMenu>
             <DropdownMenuTrigger className="relative flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
               <Bell className="h-5 w-5" />
@@ -108,7 +86,6 @@ export function DashboardShell({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
-          <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger className="cursor-pointer">
               <Avatar className="h-8 w-8">
@@ -126,8 +103,9 @@ export function DashboardShell({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </header>
-        <main className="flex-1 p-4 lg:p-6">{children}</main>
+        </div>
+
+        <main className="flex-1 p-4 pb-24 lg:p-8 lg:pb-8">{children}</main>
       </div>
     </div>
   );

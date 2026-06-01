@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { useState } from "react";
 import {
   LayoutDashboard,
   Receipt,
@@ -12,8 +13,8 @@ import {
   Wallet,
   Repeat,
   Sparkles,
+  Menu,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -33,19 +34,27 @@ export function Sidebar({
   onMobileClose: () => void;
 }) {
   const pathname = usePathname();
+  const [isExpanded, setIsExpanded] = useState(false);
 
   return (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 !bg-white/40 dark:!bg-white/[0.04] backdrop-blur-2xl !border-r !border-white/70 dark:!border-white/[0.15] !shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:!shadow-[0_8px_32px_0_rgba(0,0,0,0.4)] transition-transform duration-200 lg:static lg:translate-x-0",
-        mobileOpen ? "translate-x-0" : "-translate-x-full",
+        "hidden md:flex fixed top-1/2 -translate-y-1/2 left-4 z-50 h-fit rounded-[40px] flex-col py-6 bg-black/20 backdrop-blur-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden lg:translate-x-0",
+        isExpanded ? "w-[240px] px-4 items-start" : "w-[80px] px-0 items-center",
+        mobileOpen ? "translate-x-0" : "-translate-x-[120px]",
       )}
     >
-      <div className="flex h-14 items-center gap-2 !border-b !border-white/70 dark:!border-white/[0.15] px-6">
-        <Wallet className="h-5 w-5 text-primary" />
-        <span className="font-semibold">Floussly</span>
-      </div>
-      <nav className="space-y-1 p-4">
+      <button
+        onClick={() => setIsExpanded(!isExpanded)}
+        className={cn(
+          "p-3 mb-6 rounded-full hover:bg-white/10 transition-colors flex items-center justify-center min-w-[48px] h-12 text-white/70 hover:text-white",
+          isExpanded ? "self-end mr-2" : "self-center",
+        )}
+      >
+        <Menu className={cn("size-5 transition-transform duration-500", isExpanded && "rotate-180")} />
+      </button>
+
+      <nav className={cn("flex flex-col gap-1 w-full", isExpanded ? "items-start" : "items-center")}>
         {navItems.map((item) => {
           const isActive =
             item.href === "/"
@@ -55,30 +64,32 @@ export function Sidebar({
             <Link
               key={item.href}
               href={item.href}
-              onClick={onMobileClose}
+              onClick={() => { onMobileClose(); setIsExpanded(false); }}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "flex items-center gap-3 rounded-2xl transition-all duration-300 hover:bg-white/10 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] whitespace-nowrap",
+                isExpanded ? "w-full px-3 py-3" : "p-3",
                 isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                  ? "bg-white/15 text-white"
+                  : "text-white/70 hover:text-white",
               )}
             >
-              <item.icon className="h-4 w-4" />
-              {item.label}
+              <item.icon className="size-6 shrink-0" />
+              {isExpanded && <span className="text-sm font-medium">{item.label}</span>}
             </Link>
           );
         })}
       </nav>
-      <div className="absolute bottom-4 left-4 right-4">
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-muted-foreground"
-          onClick={() => signOut({ callbackUrl: "/login" })}
-        >
-          <LogOut className="mr-2 h-4 w-4" />
-          Sign Out
-        </Button>
-      </div>
+
+      <button
+        onClick={() => signOut({ callbackUrl: "/login" })}
+        className={cn(
+          "mt-8 flex items-center gap-3 rounded-2xl transition-all duration-300 hover:bg-white/10 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-white/70 hover:text-white whitespace-nowrap",
+          isExpanded ? "w-full px-3 py-3" : "p-3",
+        )}
+      >
+        <LogOut className="size-6 shrink-0" />
+        {isExpanded && <span className="text-sm font-medium">Sign Out</span>}
+      </button>
     </aside>
   );
 }

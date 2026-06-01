@@ -29,14 +29,14 @@ export function DashboardClient({ data }: { data: DashboardData }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row justify-between items-start mb-8 w-full gap-4 pt-10 md:pt-0">
         <div>
           <h1 className="text-2xl font-bold">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
             Your monthly spending overview
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-10 overflow-x-auto pb-2 md:pb-0">
           <ScanReceiptButton
             variant="outline"
             onScanComplete={(data) => {
