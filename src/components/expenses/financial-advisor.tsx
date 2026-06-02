@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { useTranslations } from "use-intl";
+import { useTranslations, useLocale } from "use-intl";
 import { Sparkles, Loader2 } from "lucide-react";
 import {
   BarChart,
@@ -38,6 +38,7 @@ const CHART_COLORS = ["#6366f1", "#8b5cf6", "#a855f7", "#c084fc", "#d8b4fe"];
 
 export function FinancialAdvisor() {
   const t = useTranslations("AIAnalysis");
+  const locale = useLocale();
   const [advice, setAdvice] = useState<AdviceResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +108,7 @@ export function FinancialAdvisor() {
       const res = await fetch("/api/expenses/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expenses }),
+        body: JSON.stringify({ expenses, locale }),
       });
 
       if (!res.ok) {

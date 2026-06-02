@@ -3,7 +3,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 
 export async function POST(request: Request) {
   try {
-    const { expenses } = await request.json();
+    const { expenses, locale } = await request.json();
 
     if (!expenses || !Array.isArray(expenses) || expenses.length === 0) {
       return NextResponse.json(
@@ -15,7 +15,15 @@ export async function POST(request: Request) {
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
     const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
 
-    const systemPrompt = `You are a top-tier financial coach for a Moroccan user. Analyze the provided list of expenses.
+    const languageInstruction =
+      locale === "ar"
+        ? "IMPORTANT: You MUST respond entirely in Arabic. Use professional Arabic suitable for a finance app."
+        : locale === "fr"
+          ? "IMPORTANT: You MUST respond entirely in French. Use professional French suitable for a finance app."
+          : "IMPORTANT: You MUST respond entirely in English. Use professional English suitable for a finance app.";
+
+    const systemPrompt = `${languageInstruction}
+You are a top-tier financial coach for a Moroccan user. Analyze the provided list of expenses.
 1. Identify the 'biggest spending category' and suggest how to optimize it.
 2. Provide 2 concrete tips on how to save money next month in Moroccan Dirhams (MAD).
 3. Suggest a cheaper local alternative for one of the recurring expenses found in the list.
