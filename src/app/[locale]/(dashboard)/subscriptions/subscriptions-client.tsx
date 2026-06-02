@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "use-intl";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -52,21 +53,12 @@ function formatCurrency(amount: number) {
   return `MAD ${amount.toLocaleString()}`;
 }
 
-function cycleLabel(cycle: string) {
-  switch (cycle) {
-    case "weekly": return "Weekly";
-    case "monthly": return "Monthly";
-    case "quarterly": return "Quarterly";
-    case "yearly": return "Yearly";
-    default: return cycle;
-  }
-}
-
 export function SubscriptionsClient({
   categories,
 }: {
   categories: Category[];
 }) {
+  const t = useTranslations("Subscriptions");
   const router = useRouter();
   const [subscriptions, setSubscriptions] = useState<SubscriptionItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,11 +103,11 @@ export function SubscriptionsClient({
         body: JSON.stringify({ id }),
       });
       if (!res.ok) throw new Error();
-      toast.success("Expense recorded & next billing date updated");
+      toast.success(t("paid"));
       fetchSubscriptions();
       router.refresh();
     } catch {
-      toast.error("Failed to mark as paid");
+      toast.error(t("paidFailed"));
     } finally {
       setPayingId(null);
     }
@@ -138,15 +130,15 @@ export function SubscriptionsClient({
       setForm((prev) => ({ ...prev, categoryId: cat.id }));
       setNewCategoryName("");
       setShowNewCategory(false);
-      toast.success("Category created");
+      toast.success(t("categoryCreated"));
     } catch {
-      toast.error("Failed to create category");
+      toast.error(t("categoryCreateFailed"));
     }
   };
 
   const handleCreate = async () => {
     if (!form.name || !form.amount || !form.categoryId || !form.nextBillingDate) {
-      toast.error("Please fill in all fields");
+      toast.error(t("fillFields"));
       return;
     }
     setSubmitting(true);
@@ -163,7 +155,7 @@ export function SubscriptionsClient({
         }),
       });
       if (!res.ok) throw new Error();
-      toast.success("Subscription created");
+      toast.success(t("created"));
       setDialogOpen(false);
       setForm({
         name: "",
@@ -175,7 +167,7 @@ export function SubscriptionsClient({
       fetchSubscriptions();
       router.refresh();
     } catch {
-      toast.error("Failed to create subscription");
+      toast.error(t("createFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -185,23 +177,23 @@ export function SubscriptionsClient({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Subscriptions</h1>
+          <h1 className="text-2xl font-bold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">
-            Track and manage your recurring payments
+            {t("subtitle")}
           </p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger render={<Button><Plus /> Add Subscription</Button>} />
+          <DialogTrigger render={<Button><Plus /> {t("addSubscription")}</Button>} />
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>New Subscription</DialogTitle>
+              <DialogTitle>{t("newSubscription")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="sub-name">Name</Label>
+                <Label htmlFor="sub-name">{t("name")}</Label>
                 <Input
                   id="sub-name"
-                  placeholder="Netflix, Spotify, ..."
+                  placeholder={t("namePlaceholder")}
                   value={form.name}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, name: e.target.value }))
@@ -209,12 +201,12 @@ export function SubscriptionsClient({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="sub-amount">Amount</Label>
+                <Label htmlFor="sub-amount">{t("amount")}</Label>
                 <Input
                   id="sub-amount"
                   type="number"
                   step="0.01"
-                  placeholder="0.00"
+                  placeholder={t("amountPlaceholder")}
                   value={form.amount}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, amount: e.target.value }))
@@ -222,7 +214,7 @@ export function SubscriptionsClient({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="sub-cycle">Billing Cycle</Label>
+                <Label htmlFor="sub-cycle">{t("billingCycle")}</Label>
                 <Select
                   value={form.billingCycle}
                   onValueChange={(v) =>
@@ -230,27 +222,27 @@ export function SubscriptionsClient({
                   }
                 >
                   <SelectTrigger id="sub-cycle">
-                    <SelectValue placeholder="Select cycle" />
+                    <SelectValue placeholder={t("cyclePlaceholder")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="monthly">Monthly</SelectItem>
-                    <SelectItem value="quarterly">Quarterly</SelectItem>
-                    <SelectItem value="yearly">Yearly</SelectItem>
+                    <SelectItem value="weekly">{t("weekly")}</SelectItem>
+                    <SelectItem value="monthly">{t("monthly")}</SelectItem>
+                    <SelectItem value="quarterly">{t("quarterly")}</SelectItem>
+                    <SelectItem value="yearly">{t("yearly")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Category</Label>
+                <Label>{t("category")}</Label>
                 {showNewCategory ? (
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Category name"
+                      placeholder={t("categoryNamePlaceholder")}
                       value={newCategoryName}
                       onChange={(e) => setNewCategoryName(e.target.value)}
                     />
                     <Button type="button" size="sm" onClick={handleAddCategory}>
-                      Add
+                      {t("add")}
                     </Button>
                     <Button
                       type="button"
@@ -258,7 +250,7 @@ export function SubscriptionsClient({
                       variant="ghost"
                       onClick={() => setShowNewCategory(false)}
                     >
-                      Cancel
+                      {t("cancel")}
                     </Button>
                   </div>
                 ) : (
@@ -269,7 +261,7 @@ export function SubscriptionsClient({
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
+                      <SelectValue placeholder={t("categoryPlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
                       {localCategories.map((cat) => (
@@ -290,14 +282,14 @@ export function SubscriptionsClient({
                         onClick={() => setShowNewCategory(true)}
                       >
                         <Plus className="mr-2 h-3 w-3" />
-                        New Category
+                        {t("newCategory")}
                       </Button>
                     </SelectContent>
                   </Select>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="sub-date">Next Billing Date</Label>
+                <Label htmlFor="sub-date">{t("nextBillingDate")}</Label>
                 <Input
                   id="sub-date"
                   type="date"
@@ -318,7 +310,7 @@ export function SubscriptionsClient({
                 {submitting && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Create Subscription
+                {t("create")}
               </Button>
             </div>
           </DialogContent>
@@ -331,7 +323,7 @@ export function SubscriptionsClient({
         </div>
       ) : subscriptions.length === 0 ? (
         <div className="py-12 text-center text-sm text-muted-foreground">
-          No subscriptions yet. Add one to start tracking.
+          {t("empty")}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -352,26 +344,26 @@ export function SubscriptionsClient({
                   <div className="text-2xl font-bold">
                     {formatCurrency(sub.amount)}
                     <span className="ml-1.5 text-sm font-normal text-muted-foreground">
-                      /{cycleLabel(sub.billingCycle).toLowerCase()}
+                      /{sub.billingCycle === "weekly" ? t("weekly").toLowerCase() : sub.billingCycle === "monthly" ? t("monthly").toLowerCase() : sub.billingCycle === "quarterly" ? t("quarterly").toLowerCase() : t("yearly").toLowerCase()}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Calendar className="h-3.5 w-3.5" />
                     <span>
-                      Next: {format(nextDate, "MMM d, yyyy")}
+                      {t("next", { date: format(nextDate, "MMM d, yyyy") })}
                     </span>
                     <span className="ml-auto text-xs">
                       {isOverdue
-                        ? `${formatDistanceToNow(nextDate)} overdue`
-                        : `in ${formatDistanceToNow(nextDate)}`}
+                        ? t("overdue", { distance: formatDistanceToNow(nextDate) })
+                        : t("inTime", { distance: formatDistanceToNow(nextDate) })}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <CreditCard className="h-3 w-3" />
                     <span>
-                      {sub.category?.name ?? "Uncategorized"}
+                      {sub.category?.name ?? t("uncategorized")}
                     </span>
                   </div>
 
@@ -386,7 +378,7 @@ export function SubscriptionsClient({
                     ) : (
                       <ArrowRight className="h-4 w-4" />
                     )}
-                    Mark as Paid
+                    {t("markAsPaid")}
                   </Button>
                 </CardContent>
               </Card>

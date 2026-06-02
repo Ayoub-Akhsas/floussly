@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useTranslations } from "use-intl";
+import { Link, usePathname } from "@/lib/navigation";
 import { signOut } from "next-auth/react";
 import { useState } from "react";
 import {
@@ -18,12 +18,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/expenses", label: "Expenses", icon: Receipt },
-  { href: "/subscriptions", label: "Subscriptions", icon: Repeat },
-  { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/ai-insights", label: "AI Insights", icon: Sparkles },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/" as const, labelKey: "Navigation.dashboard", icon: LayoutDashboard },
+  { href: "/expenses" as const, labelKey: "Navigation.expenses", icon: Receipt },
+  { href: "/subscriptions" as const, labelKey: "Navigation.subscriptions", icon: Repeat },
+  { href: "/analytics" as const, labelKey: "Navigation.analytics", icon: BarChart3 },
+  { href: "/ai-insights" as const, labelKey: "Navigation.aiInsights", icon: Sparkles },
+  { href: "/settings" as const, labelKey: "Navigation.settings", icon: Settings },
 ];
 
 export function Sidebar({
@@ -34,6 +34,7 @@ export function Sidebar({
   onMobileClose: () => void;
 }) {
   const pathname = usePathname();
+  const t = useTranslations();
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
@@ -74,7 +75,7 @@ export function Sidebar({
               )}
             >
               <item.icon className="size-6 shrink-0" />
-              {isExpanded && <span className="text-sm font-medium">{item.label}</span>}
+              {isExpanded && <span className="text-sm font-medium">{t(item.labelKey)}</span>}
             </Link>
           );
         })}
@@ -88,7 +89,7 @@ export function Sidebar({
         )}
       >
         <LogOut className="size-6 shrink-0" />
-        {isExpanded && <span className="text-sm font-medium">Sign Out</span>}
+        {isExpanded && <span className="text-sm font-medium">{t("Navigation.signOut")}</span>}
       </button>
     </aside>
   );

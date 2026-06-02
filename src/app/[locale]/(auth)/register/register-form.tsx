@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,17 +14,22 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { GoogleSvg } from "@/components/icons/google";
 
-const registerSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
-
-type RegisterData = z.infer<typeof registerSchema>;
+type RegisterData = {
+  name: string;
+  email: string;
+  password: string;
+};
 
 export function RegisterForm() {
+  const t = useTranslations("RegisterForm");
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+
+  const registerSchema = z.object({
+    name: z.string().min(2, t("validation.nameMin")),
+    email: z.string().email(t("validation.email")),
+    password: z.string().min(6, t("validation.passwordMin")),
+  });
 
   const {
     register,
@@ -45,7 +51,7 @@ export function RegisterForm() {
 
       if (!res.ok) {
         const body = await res.json();
-        setError(body.error || "Registration failed");
+        setError(body.error || t("registrationFailed"));
         return;
       }
 
@@ -56,14 +62,14 @@ export function RegisterForm() {
       });
 
       if (result?.error) {
-        setError("Account created but sign in failed. Please log in.");
+        setError(t("signInFailed"));
         return;
       }
 
       router.push("/");
       router.refresh();
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(t("genericError"));
     }
   };
 
@@ -72,10 +78,10 @@ export function RegisterForm() {
       <CardContent className="pt-6">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="name">{t("name")}</Label>
             <Input
               id="name"
-              placeholder="Your name"
+              placeholder={t("namePlaceholder")}
               {...register("name")}
             />
             {errors.name && (
@@ -83,11 +89,11 @@ export function RegisterForm() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("email")}</Label>
             <Input
               id="email"
               type="email"
-              placeholder="you@example.com"
+              placeholder={t("emailPlaceholder")}
               {...register("email")}
             />
             {errors.email && (
@@ -95,11 +101,11 @@ export function RegisterForm() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t("password")}</Label>
             <Input
               id="password"
               type="password"
-              placeholder="••••••••"
+              placeholder={t("passwordPlaceholder")}
               {...register("password")}
             />
             {errors.password && (
@@ -111,7 +117,7 @@ export function RegisterForm() {
           {error && <p className="text-sm text-destructive">{error}</p>}
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Create Account
+            {t("createAccount")}
           </Button>
         </form>
 
@@ -121,7 +127,7 @@ export function RegisterForm() {
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-card px-2 text-muted-foreground">
-              Or continue with
+              {t("orContinueWith")}
             </span>
           </div>
         </div>
@@ -132,7 +138,7 @@ export function RegisterForm() {
           onClick={() => signIn("google", { callbackUrl: "/" })}
         >
           <GoogleSvg />
-          Google
+          {t("google")}
         </Button>
       </CardContent>
     </Card>

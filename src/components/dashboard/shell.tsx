@@ -1,6 +1,7 @@
 "use client";
 
 import { signOut, useSession } from "next-auth/react";
+import { useTranslations } from "use-intl";
 import { Bell } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -12,6 +13,7 @@ import {
 import { useState, useEffect, useCallback } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 export function DashboardShell({
   children,
@@ -19,6 +21,8 @@ export function DashboardShell({
   userName: string;
   children: React.ReactNode;
 }) {
+  const tn = useTranslations("Notifications");
+  const tnav = useTranslations("Navigation");
   const { data: session } = useSession();
 
   const initials = (session?.user?.name ?? "U")
@@ -57,6 +61,7 @@ export function DashboardShell({
       <div className="flex flex-1 flex-col lg:pl-[112px]">
         <header className="w-full h-20 flex justify-end items-center px-6 md:px-8 bg-transparent z-40 shrink-0">
           <div className="flex items-center gap-4">
+            <LanguageSwitcher />
             <DropdownMenu>
               <DropdownMenuTrigger className="relative flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
                 <Bell className="h-5 w-5" />
@@ -67,7 +72,7 @@ export function DashboardShell({
               <DropdownMenuContent align="end" className="w-72">
                 {notifications.length === 0 ? (
                   <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-                    No upcoming due subscriptions
+                    {tn("noUpcomingDue")}
                   </div>
                 ) : (
                   notifications.map((n) => {
@@ -78,7 +83,7 @@ export function DashboardShell({
                       <DropdownMenuItem key={n.id} className="flex flex-col items-start gap-0.5 px-3 py-2.5 cursor-default" disabled>
                         <span className="text-sm font-medium">{n.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          MAD {n.amount.toLocaleString()} · {isOverdue ? "Overdue" : "Due"} {d.toLocaleDateString()}
+                          MAD {n.amount.toLocaleString()} · {isOverdue ? tn("overdue") : tn("due")} {d.toLocaleDateString()}
                         </span>
                       </DropdownMenuItem>
                     );
@@ -96,10 +101,10 @@ export function DashboardShell({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => window.location.href = "/settings"}>
-                  Settings
+                  {tnav("settings")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => signOut({ callbackUrl: "/login" })}>
-                  Sign Out
+                  {tnav("signOut")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

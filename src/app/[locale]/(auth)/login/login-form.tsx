@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,16 +14,20 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { GoogleSvg } from "@/components/icons/google";
 
-const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(1, "Password is required"),
-});
-
-type LoginData = z.infer<typeof loginSchema>;
+type LoginData = {
+  email: string;
+  password: string;
+};
 
 export function LoginForm() {
+  const t = useTranslations("LoginForm");
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+
+  const loginSchema = z.object({
+    email: z.string().email(t("validation.email")),
+    password: z.string().min(1, t("validation.password")),
+  });
 
   const {
     register,
@@ -41,7 +46,7 @@ export function LoginForm() {
     });
 
     if (result?.error) {
-      setError("Invalid email or password");
+      setError(t("invalidCredentials"));
       return;
     }
 
@@ -54,11 +59,11 @@ export function LoginForm() {
       <CardContent className="pt-6">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("email")}</Label>
             <Input
               id="email"
               type="email"
-              placeholder="you@example.com"
+              placeholder={t("emailPlaceholder")}
               {...register("email")}
             />
             {errors.email && (
@@ -66,11 +71,11 @@ export function LoginForm() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t("password")}</Label>
             <Input
               id="password"
               type="password"
-              placeholder="••••••••"
+              placeholder={t("passwordPlaceholder")}
               {...register("password")}
             />
             {errors.password && (
@@ -84,7 +89,7 @@ export function LoginForm() {
           )}
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Sign In
+            {t("signIn")}
           </Button>
         </form>
 
@@ -94,7 +99,7 @@ export function LoginForm() {
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-card px-2 text-muted-foreground">
-              Or continue with
+              {t("orContinueWith")}
             </span>
           </div>
         </div>
@@ -105,7 +110,7 @@ export function LoginForm() {
           onClick={() => signIn("google", { callbackUrl: "/" })}
         >
           <GoogleSvg />
-          Google
+          {t("google")}
         </Button>
       </CardContent>
     </Card>

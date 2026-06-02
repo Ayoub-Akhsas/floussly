@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useTranslations } from "use-intl";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -24,14 +25,12 @@ import {
 } from "@/components/ui/select";
 import { Plus, Loader2 } from "lucide-react";
 
-const expenseSchema = z.object({
-  amount: z.number().positive("Amount must be positive"),
-  description: z.string().min(1, "Description is required"),
-  categoryId: z.string().min(1, "Category is required"),
-  date: z.string().min(1, "Date is required"),
-});
-
-type ExpenseData = z.infer<typeof expenseSchema>;
+type ExpenseData = {
+  amount: number;
+  description: string;
+  categoryId: string;
+  date: string;
+};
 
 interface Category {
   id: string;
@@ -59,11 +58,19 @@ export function EditExpenseDialog({
   expense: ExpenseItem | null;
   onSuccess?: () => void;
 }) {
+  const t = useTranslations("ExpenseDialog");
   const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
+
+  const expenseSchema = z.object({
+    amount: z.number().positive(t("validation.amountPositive")),
+    description: z.string().min(1, t("validation.descriptionRequired")),
+    categoryId: z.string().min(1, t("validation.categoryRequired")),
+    date: z.string().min(1, t("validation.dateRequired")),
+  });
 
   const {
     register,
@@ -115,9 +122,9 @@ export function EditExpenseDialog({
       setValue("categoryId", cat.id);
       setNewCategoryName("");
       setShowNewCategory(false);
-      toast.success("Category created");
+      toast.success(t("categoryCreated"));
     } catch {
-      toast.error("Failed to create category");
+      toast.error(t("categoryCreateFailed"));
     }
   };
 
@@ -131,13 +138,13 @@ export function EditExpenseDialog({
         body: JSON.stringify({ ...data, id: expense.id }),
       });
       if (!res.ok) throw new Error();
-      toast.success("Expense updated");
+      toast.success(t("expenseUpdated"));
       reset();
       onOpenChange(false);
       onSuccess?.();
       router.refresh();
     } catch {
-      toast.error("Failed to update expense");
+      toast.error(t("expenseUpdateFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -147,16 +154,16 @@ export function EditExpenseDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit Expense</DialogTitle>
+          <DialogTitle>{t("editTitle")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="edit-amount">Amount</Label>
+            <Label htmlFor="edit-amount">{t("amount")}</Label>
             <Input
               id="edit-amount"
               type="number"
               step="0.01"
-              placeholder="0.00"
+              placeholder={t("amountPlaceholder")}
               {...register("amount", { valueAsNumber: true })}
             />
             {errors.amount && (
@@ -164,10 +171,10 @@ export function EditExpenseDialog({
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-description">Description</Label>
+            <Label htmlFor="edit-description">{t("description")}</Label>
             <Input
               id="edit-description"
-              placeholder="What did you spend on?"
+              placeholder={t("descriptionPlaceholder")}
               {...register("description")}
             />
             {errors.description && (
@@ -177,16 +184,16 @@ export function EditExpenseDialog({
             )}
           </div>
           <div className="space-y-2">
-            <Label>Category</Label>
+            <Label>{t("category")}</Label>
             {showNewCategory ? (
               <div className="flex gap-2">
                 <Input
-                  placeholder="Category name"
+                  placeholder={t("categoryNamePlaceholder")}
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
                 />
                 <Button type="button" size="sm" onClick={handleAddCategory}>
-                  Add
+                  {t("add")}
                 </Button>
                 <Button
                   type="button"
@@ -194,7 +201,7 @@ export function EditExpenseDialog({
                   variant="ghost"
                   onClick={() => setShowNewCategory(false)}
                 >
-                  Cancel
+                  {t("cancel")}
                 </Button>
               </div>
             ) : (
@@ -203,7 +210,7 @@ export function EditExpenseDialog({
                 onValueChange={(v) => v && setValue("categoryId", v)}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
+                  <SelectValue placeholder={t("categoryPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((cat) => (
@@ -224,7 +231,7 @@ export function EditExpenseDialog({
                     onClick={() => setShowNewCategory(true)}
                   >
                     <Plus className="mr-2 h-3 w-3" />
-                    New Category
+                    {t("newCategory")}
                   </Button>
                 </SelectContent>
               </Select>
@@ -236,7 +243,7 @@ export function EditExpenseDialog({
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-date">Date</Label>
+            <Label htmlFor="edit-date">{t("date")}</Label>
             <Input id="edit-date" type="date" {...register("date")} />
             {errors.date && (
               <p className="text-sm text-destructive">{errors.date.message}</p>
@@ -244,7 +251,7 @@ export function EditExpenseDialog({
           </div>
           <Button type="submit" className="w-full" disabled={submitting}>
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Update Expense
+            {t("updateExpense")}
           </Button>
         </form>
       </DialogContent>

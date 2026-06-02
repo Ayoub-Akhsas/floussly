@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, usePathname } from "@/lib/navigation";
 import {
   LayoutDashboard,
   Receipt,
@@ -13,12 +12,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/expenses", label: "Expenses", icon: Receipt },
-  { href: "/subscriptions", label: "Subscriptions", icon: Repeat },
-  { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/ai-insights", label: "AI Insights", icon: Sparkles },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/" as const, icon: LayoutDashboard },
+  { href: "/expenses" as const, icon: Receipt },
+  { href: "/subscriptions" as const, icon: Repeat },
+  { href: "/analytics" as const, icon: BarChart3 },
+  { href: "/ai-insights" as const, icon: Sparkles },
+  { href: "/settings" as const, icon: Settings },
 ];
 
 export function MobileNav() {

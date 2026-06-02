@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { useTranslations } from "use-intl";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -24,6 +25,7 @@ export function ScanReceiptButton({
   size?: React.ComponentProps<typeof Button>["size"];
   className?: string;
 }) {
+  const t = useTranslations("Scanner");
   const [isScanning, setIsScanning] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -49,7 +51,7 @@ export function ScanReceiptButton({
 
         if (!res.ok) {
           const err = await res.json();
-          toast.error(err.error ?? "Failed to scan receipt");
+          toast.error(err.error ?? t("scanFailed"));
           return;
         }
 
@@ -60,7 +62,7 @@ export function ScanReceiptButton({
           date: data.date,
         });
       } catch {
-        toast.error("Failed to scan receipt");
+        toast.error(t("scanFailed"));
       } finally {
         setIsScanning(false);
       }
@@ -106,7 +108,7 @@ export function ScanReceiptButton({
         disabled={isScanning}
       >
         <Camera className="h-4 w-4" />
-        {isScanning ? "Scanning..." : "Scan Receipt"}
+        {isScanning ? t("scanning") : t("scanReceipt")}
       </Button>
       <input
         type="file"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "use-intl";
 import { useRouter } from "next/navigation";
 import { Search, Trash2, Loader2, Pencil, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -53,23 +54,12 @@ function escapeCsv(value: string): string {
   return value;
 }
 
-function generateCsv(expenses: ExpenseItem[]): string {
-  const header = "Date,Description,Category,Amount (MAD)";
-  const rows = expenses.map((e) => {
-    const date = format(new Date(e.date), "yyyy-MM-dd");
-    const description = escapeCsv(e.description);
-    const category = escapeCsv(e.category?.name ?? "Uncategorized");
-    const amount = e.amount.toFixed(2);
-    return `${date},${description},${category},${amount}`;
-  });
-  return [header, ...rows].join("\r\n");
-}
-
 export function ExpensesClient({
   categories,
 }: {
   categories: Category[];
 }) {
+  const t = useTranslations("Expenses");
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -122,11 +112,11 @@ export function ExpensesClient({
         body: JSON.stringify({ id }),
       });
       if (!res.ok) throw new Error();
-      toast.success("Expense deleted");
+      toast.success(t("deleted"));
       fetchExpenses();
       router.refresh();
     } catch {
-      toast.error("Failed to delete expense");
+      toast.error(t("deleteFailed"));
     } finally {
       setDeleting(null);
     }
@@ -135,9 +125,9 @@ export function ExpensesClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Expenses</h1>
+        <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">
-          View and manage your expenses
+          {t("subtitle")}
         </p>
       </div>
 
@@ -145,7 +135,7 @@ export function ExpensesClient({
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search expenses..."
+            placeholder={t("searchPlaceholder")}
             className="pl-9"
             value={search}
             onChange={(e) => {
@@ -162,10 +152,10 @@ export function ExpensesClient({
           }}
         >
           <SelectTrigger className="w-full sm:w-44">
-            <SelectValue placeholder="All Categories" />
+            <SelectValue placeholder={t("allCategories")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
+            <SelectItem value="all">{t("allCategories")}</SelectItem>
             {categories.map((cat) => (
               <SelectItem key={cat.id} value={cat.id}>
                 {cat.name}
@@ -181,13 +171,13 @@ export function ExpensesClient({
           }}
         >
           <SelectTrigger className="w-full sm:w-44">
-            <SelectValue placeholder="Sort by" />
+            <SelectValue placeholder={t("sortBy")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="date_desc">Date (Newest)</SelectItem>
-            <SelectItem value="date_asc">Date (Oldest)</SelectItem>
-            <SelectItem value="amount_desc">Amount (Highest)</SelectItem>
-            <SelectItem value="amount_asc">Amount (Lowest)</SelectItem>
+            <SelectItem value="date_desc">{t("dateNewest")}</SelectItem>
+            <SelectItem value="date_asc">{t("dateOldest")}</SelectItem>
+            <SelectItem value="amount_desc">{t("amountHighest")}</SelectItem>
+            <SelectItem value="amount_asc">{t("amountLowest")}</SelectItem>
           </SelectContent>
         </Select>
         <ScanReceiptButton onScanComplete={handleScanComplete} className="gap-1.5" />
@@ -198,12 +188,19 @@ export function ExpensesClient({
           disabled={!data?.items.length}
           onClick={() => {
             if (!data?.items.length) return;
-            const csv = generateCsv(data.items);
-            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const csv = [t("csvHeader")];
+            for (const e of data.items) {
+              const date = format(new Date(e.date), "yyyy-MM-dd");
+              const description = escapeCsv(e.description);
+              const category = escapeCsv(e.category?.name ?? t("uncategorized"));
+              const amount = e.amount.toFixed(2);
+              csv.push(`${date},${description},${category},${amount}`);
+            }
+            const blob = new Blob([csv.join("\r\n")], { type: "text/csv;charset=utf-8;" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = "floussly-expenses.csv";
+            a.download = t("csvFilename");
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -211,7 +208,7 @@ export function ExpensesClient({
           }}
         >
           <Download className="h-4 w-4" />
-          Export to CSV
+          {t("exportCsv")}
         </Button>
       </div>
 
@@ -223,7 +220,7 @@ export function ExpensesClient({
             </div>
           ) : data?.items.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground">
-              No expenses found
+              {t("noExpenses")}
             </div>
           ) : (
             <div className="divide-y">
@@ -242,7 +239,7 @@ export function ExpensesClient({
                     <div>
                       <p className="text-sm font-medium">{exp.description}</p>
                       <p className="text-xs text-muted-foreground">
-                        {exp.category?.name ?? "Uncategorized"} ·{" "}
+                        {exp.category?.name ?? t("uncategorized")} ·{" "}
                         {format(new Date(exp.date), "MMM d, yyyy")}
                       </p>
                     </div>
@@ -288,10 +285,10 @@ export function ExpensesClient({
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
-            Previous
+            {t("previous")}
           </Button>
           <span className="text-sm text-muted-foreground">
-            Page {page} of {data.totalPages}
+            {t("page", { current: page, total: data.totalPages })}
           </span>
           <Button
             variant="outline"
@@ -299,7 +296,7 @@ export function ExpensesClient({
             disabled={page >= data.totalPages}
             onClick={() => setPage((p) => p + 1)}
           >
-            Next
+            {t("next")}
           </Button>
         </div>
       )}

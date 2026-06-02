@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useTranslations } from "use-intl";
 import { Sparkles, Loader2 } from "lucide-react";
 import {
   BarChart,
@@ -36,6 +37,7 @@ type AdviceResult = {
 const CHART_COLORS = ["#6366f1", "#8b5cf6", "#a855f7", "#c084fc", "#d8b4fe"];
 
 export function FinancialAdvisor() {
+  const t = useTranslations("AIAnalysis");
   const [advice, setAdvice] = useState<AdviceResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,19 +58,19 @@ export function FinancialAdvisor() {
       const expenseRes = await fetch(
         `/api/expenses?from=${from}&to=${to}&limit=50`,
       );
-      if (!expenseRes.ok) throw new Error("Failed to fetch expenses");
+      if (!expenseRes.ok) throw new Error(t("fetchFailed"));
       const expenseData = await expenseRes.json();
       const items = expenseData.items ?? [];
 
       if (items.length === 0) {
-        setError("No expenses found for this month. Add some expenses first!");
+        setError(t("noExpenses"));
         setIsAnalyzing(false);
         return;
       }
 
       const catMap = new Map<string, number>();
       for (const e of items) {
-        const name = e.category?.name ?? "Uncategorized";
+        const name = e.category?.name ?? t("uncategorized");
         catMap.set(name, (catMap.get(name) ?? 0) + Number(e.amount));
       }
       const catChart = Array.from(catMap.entries())
@@ -97,7 +99,7 @@ export function FinancialAdvisor() {
         }) => ({
           title: e.description,
           amount: e.amount,
-          category: e.category?.name ?? "Uncategorized",
+          category: e.category?.name ?? t("uncategorized"),
           date: e.date,
         }),
       );
@@ -110,26 +112,26 @@ export function FinancialAdvisor() {
 
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error ?? "Failed to analyze expenses");
+        throw new Error(err.error ?? t("analyzeFailed"));
       }
 
       setAdvice(await res.json());
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Something went wrong",
+        err instanceof Error ? err.message : t("somethingWentWrong"),
       );
     } finally {
       setIsAnalyzing(false);
     }
-  }, []);
+  }, [t]);
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">AI Insights</h1>
+          <h1 className="text-2xl font-bold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">
-            Smart budgeting analysis powered by AI
+            {t("subtitle")}
           </p>
         </div>
         <Button
@@ -141,7 +143,7 @@ export function FinancialAdvisor() {
           ) : (
             <Sparkles className="mr-2 h-4 w-4" />
           )}
-          Generate Advice
+          {t("generateAdvice")}
         </Button>
       </div>
 
@@ -150,7 +152,7 @@ export function FinancialAdvisor() {
           <CardContent className="flex items-center justify-center py-12">
             <div className="flex flex-col items-center gap-3 text-muted-foreground">
               <Loader2 className="h-8 w-8 animate-spin" />
-              <p className="text-sm">Analyzing your expenses...</p>
+              <p className="text-sm">{t("analyzing")}</p>
             </div>
           </CardContent>
         </Card>
@@ -171,7 +173,7 @@ export function FinancialAdvisor() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-indigo-500" />
-                  Biggest Spending Category
+                  {t("biggestCategory")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -184,7 +186,7 @@ export function FinancialAdvisor() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-purple-500" />
-                  Optimization Tip
+                  {t("optimizationTip")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -199,7 +201,7 @@ export function FinancialAdvisor() {
             <Card className="bg-card/80 backdrop-blur-sm border-primary/10">
               <CardHeader>
                 <CardTitle className="text-sm font-medium">
-                  Spending by Category
+                  {t("spendingByCategory")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -219,7 +221,7 @@ export function FinancialAdvisor() {
                       <Tooltip
                         // @ts-expect-error - recharts types
                         formatter={(value: number) => [
-                          `MAD ${value?.toLocaleString() ?? 0}`,
+                          `${t("currency")} ${value?.toLocaleString() ?? 0}`,
                         ]}
                       />
                       <Bar
@@ -236,7 +238,7 @@ export function FinancialAdvisor() {
             <Card className="bg-card/80 backdrop-blur-sm border-primary/10">
               <CardHeader>
                 <CardTitle className="text-sm font-medium">
-                  Monthly Savings Potential
+                  {t("monthlySavings")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -256,7 +258,7 @@ export function FinancialAdvisor() {
                       <Tooltip
                         // @ts-expect-error - recharts types
                         formatter={(value: number) => [
-                          `MAD ${value?.toLocaleString() ?? 0}`,
+                          `${t("currency")} ${value?.toLocaleString() ?? 0}`,
                         ]}
                       />
                       <Line
@@ -284,13 +286,13 @@ export function FinancialAdvisor() {
           <Card className="bg-card/80 backdrop-blur-sm border-primary/10">
             <CardHeader>
               <CardTitle className="text-sm font-medium">
-                Saving Tips & Alternatives
+                {t("savingTipsTitle")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
                 <p className="font-medium text-sm text-indigo-400 mb-1">
-                  Saving Tips
+                  {t("savingTips")}
                 </p>
                 <ul className="list-disc pl-5 text-sm text-muted-foreground space-y-1">
                   {advice.savingTips.map((tip, i) => (
@@ -300,7 +302,7 @@ export function FinancialAdvisor() {
               </div>
               <div>
                 <p className="font-medium text-sm text-purple-400 mb-1">
-                  Cheaper Alternative
+                  {t("cheaperAlternative")}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {advice.alternativeSuggestion}
@@ -315,9 +317,9 @@ export function FinancialAdvisor() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
             <Sparkles className="h-12 w-12 mb-4 opacity-30" />
-            <p className="text-lg font-medium">Ready for AI Insights</p>
+            <p className="text-lg font-medium">{t("readyTitle")}</p>
             <p className="text-sm mt-1">
-              Click &quot;Generate Advice&quot; to analyze your monthly spending
+              {t("readyDesc")}
             </p>
           </CardContent>
         </Card>

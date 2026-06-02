@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "use-intl";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useForm } from "react-hook-form";
@@ -27,42 +28,27 @@ import {
 import { Trash2, Loader2, Plus, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import type { Currency } from "@/types";
 
-const salarySchema = z.object({
-  amount: z.number().positive("Salary must be positive"),
-  currency: z.string().min(1, "Currency is required"),
-  currentSavings: z.number().min(0, "Savings cannot be negative"),
-});
+type SalaryData = {
+  amount: number;
+  currency: string;
+  currentSavings: number;
+};
 
-const profileSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email"),
-});
+type ProfileData = {
+  name: string;
+  email: string;
+};
 
-const passwordSchema = z
-  .object({
-    currentPassword: z.string().min(6, "Current password required"),
-    newPassword: z.string().min(6, "New password must be at least 6 characters"),
-    confirmPassword: z.string().min(6, "Please confirm your new password"),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+type PasswordData = {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+};
 
-const setPasswordSchema = z
-  .object({
-    newPassword: z.string().min(6, "New password must be at least 6 characters"),
-    confirmPassword: z.string().min(6, "Please confirm your new password"),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
-
-type SalaryData = z.infer<typeof salarySchema>;
-type ProfileData = z.infer<typeof profileSchema>;
-type PasswordData = z.infer<typeof passwordSchema>;
-type SetPasswordData = z.infer<typeof setPasswordSchema>;
+type SetPasswordData = {
+  newPassword: string;
+  confirmPassword: string;
+};
 
 interface SettingsClientProps {
   user: { name: string; email: string };
@@ -73,6 +59,7 @@ interface SettingsClientProps {
 }
 
 export function SettingsClient({ user, categories, salary, hasPassword, hasGoogleLinked }: SettingsClientProps) {
+  const t = useTranslations("Settings");
   const router = useRouter();
   const [isSavingsVisible, setIsSavingsVisible] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -84,6 +71,38 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
   const [savingSetPassword, setSavingSetPassword] = useState(false);
   const [linkingGoogle, setLinkingGoogle] = useState(false);
   const [unlinkingGoogle, setUnlinkingGoogle] = useState(false);
+
+  const salarySchema = z.object({
+    amount: z.number().positive(t("validation.salaryPositive")),
+    currency: z.string().min(1, t("validation.currencyRequired")),
+    currentSavings: z.number().min(0, t("validation.savingsNonNegative")),
+  });
+
+  const profileSchema = z.object({
+    name: z.string().min(1, t("validation.nameRequired")),
+    email: z.string().email(t("validation.invalidEmail")),
+  });
+
+  const passwordSchema = z
+    .object({
+      currentPassword: z.string().min(6, t("validation.currentPasswordMin")),
+      newPassword: z.string().min(6, t("validation.newPasswordMin")),
+      confirmPassword: z.string().min(6, t("validation.confirmPasswordMin")),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: t("validation.passwordsNotMatch"),
+      path: ["confirmPassword"],
+    });
+
+  const setPasswordSchema = z
+    .object({
+      newPassword: z.string().min(6, t("validation.newPasswordMin")),
+      confirmPassword: z.string().min(6, t("validation.confirmPasswordMin")),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: t("validation.passwordsNotMatch"),
+      path: ["confirmPassword"],
+    });
 
   const {
     register: registerSalary,
@@ -141,10 +160,10 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
         body: JSON.stringify({ ...data, type: "salary", currentSavings: data.currentSavings }),
       });
       if (!res.ok) throw new Error();
-      toast.success("Salary updated");
+      toast.success(t("salaryUpdated"));
       router.refresh();
     } catch {
-      toast.error("Failed to update salary");
+      toast.error(t("salaryUpdateFailed"));
     } finally {
       setSavingSalary(false);
     }
@@ -160,12 +179,12 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error ?? "Failed to update profile");
+        throw new Error(err.error ?? t("profileUpdateFailed"));
       }
-      toast.success("Profile updated");
+      toast.success(t("profileUpdated"));
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update profile");
+      toast.error(err instanceof Error ? err.message : t("profileUpdateFailed"));
     } finally {
       setSavingProfile(false);
     }
@@ -185,13 +204,13 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error ?? "Failed to change password");
+        throw new Error(err.error ?? t("passwordChangeFailed"));
       }
-      toast.success("Password changed");
+      toast.success(t("passwordChanged"));
       resetPassword();
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to change password");
+      toast.error(err instanceof Error ? err.message : t("passwordChangeFailed"));
     } finally {
       setSavingPassword(false);
     }
@@ -210,13 +229,13 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error ?? "Failed to set password");
+        throw new Error(err.error ?? t("passwordSetFailed"));
       }
-      toast.success("Password set successfully");
+      toast.success(t("passwordSet"));
       resetSetPassword();
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to set password");
+      toast.error(err instanceof Error ? err.message : t("passwordSetFailed"));
     } finally {
       setSavingSetPassword(false);
     }
@@ -227,7 +246,7 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
     try {
       await signIn("google", { callbackUrl: "/settings" });
     } catch {
-      toast.error("Failed to link Google account");
+      toast.error(t("googleLinked"));
     } finally {
       setLinkingGoogle(false);
     }
@@ -243,12 +262,12 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error ?? "Failed to unlink account");
+        throw new Error(err.error ?? t("googleUnlinkFailed"));
       }
-      toast.success("Google account disconnected");
+      toast.success(t("googleUnlinked"));
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to unlink account");
+      toast.error(err instanceof Error ? err.message : t("googleUnlinkFailed"));
     } finally {
       setUnlinkingGoogle(false);
     }
@@ -267,11 +286,11 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
         }),
       });
       if (!res.ok) throw new Error();
-      toast.success("Category added");
+      toast.success(t("categoryAdded"));
       setNewCategoryName("");
       router.refresh();
     } catch {
-      toast.error("Failed to add category");
+      toast.error(t("categoryAddFailed"));
     } finally {
       setAddingCategory(false);
     }
@@ -286,10 +305,10 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
         body: JSON.stringify({ id }),
       });
       if (!res.ok) throw new Error();
-      toast.success("Category deleted");
+      toast.success(t("categoryDeleted"));
       router.refresh();
     } catch {
-      toast.error("Failed to delete category");
+      toast.error(t("categoryDeleteFailed"));
     } finally {
       setDeletingCategory(null);
     }
@@ -298,19 +317,19 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Settings</h1>
+        <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">
-          Manage your account and preferences
+          {t("subtitle")}
         </p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">
-            Profile Settings
+            {t("profile")}
           </CardTitle>
           <CardDescription>
-            Update your name and email address
+            {t("profileDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -319,10 +338,10 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
             className="space-y-4"
           >
             <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">{t("name")}</Label>
               <Input
                 id="name"
-                placeholder="Your name"
+                placeholder={t("namePlaceholder")}
                 {...registerProfile("name")}
               />
               {profileErrors.name && (
@@ -332,11 +351,11 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("email")}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="your@email.com"
+                placeholder={t("emailPlaceholder")}
                 {...registerProfile("email")}
               />
               {profileErrors.email && (
@@ -349,7 +368,7 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
               {savingProfile && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Save
+              {t("save")}
             </Button>
           </form>
         </CardContent>
@@ -359,10 +378,10 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium">
-              Change Password
+              {t("changePassword")}
             </CardTitle>
             <CardDescription>
-              Update your account password
+              {t("changePasswordDesc")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -371,11 +390,11 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
               className="space-y-4"
             >
               <div className="space-y-2">
-                <Label htmlFor="currentPassword">Current Password</Label>
+                <Label htmlFor="currentPassword">{t("currentPassword")}</Label>
                 <Input
                   id="currentPassword"
                   type="password"
-                  placeholder="Enter current password"
+                  placeholder={t("currentPasswordPlaceholder")}
                   {...registerPassword("currentPassword")}
                 />
                 {passwordErrors.currentPassword && (
@@ -385,11 +404,11 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="newPassword">New Password</Label>
+                <Label htmlFor="newPassword">{t("newPassword")}</Label>
                 <Input
                   id="newPassword"
                   type="password"
-                  placeholder="Enter new password"
+                  placeholder={t("newPasswordPlaceholder")}
                   {...registerPassword("newPassword")}
                 />
                 {passwordErrors.newPassword && (
@@ -399,11 +418,11 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                <Label htmlFor="confirmPassword">{t("confirmNewPassword")}</Label>
                 <Input
                   id="confirmPassword"
                   type="password"
-                  placeholder="Confirm new password"
+                  placeholder={t("confirmNewPasswordPlaceholder")}
                   {...registerPassword("confirmPassword")}
                 />
                 {passwordErrors.confirmPassword && (
@@ -416,7 +435,7 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
                 {savingPassword && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Change Password
+                {t("changePasswordBtn")}
               </Button>
             </form>
           </CardContent>
@@ -425,10 +444,10 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium">
-              Set Password
+              {t("setPassword")}
             </CardTitle>
             <CardDescription>
-              Create a password for your account
+              {t("setPasswordDesc")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -437,11 +456,11 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
               className="space-y-4"
             >
               <div className="space-y-2">
-                <Label htmlFor="set-newPassword">New Password</Label>
+                <Label htmlFor="set-newPassword">{t("newPassword")}</Label>
                 <Input
                   id="set-newPassword"
                   type="password"
-                  placeholder="Enter new password"
+                  placeholder={t("newPasswordPlaceholder")}
                   {...registerSetPassword("newPassword")}
                 />
                 {setPasswordErrors.newPassword && (
@@ -451,11 +470,11 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="set-confirmPassword">Confirm New Password</Label>
+                <Label htmlFor="set-confirmPassword">{t("confirmNewPassword")}</Label>
                 <Input
                   id="set-confirmPassword"
                   type="password"
-                  placeholder="Confirm new password"
+                  placeholder={t("confirmNewPasswordPlaceholder")}
                   {...registerSetPassword("confirmPassword")}
                 />
                 {setPasswordErrors.confirmPassword && (
@@ -468,7 +487,7 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
                 {savingSetPassword && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Set Password
+                {t("setPasswordBtn")}
               </Button>
             </form>
           </CardContent>
@@ -478,10 +497,10 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">
-            Connected Accounts
+            {t("connectedAccounts")}
           </CardTitle>
           <CardDescription>
-            Link your accounts for easy sign-in
+            {t("connectedAccountsDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -493,13 +512,13 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
                 <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
                 <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
               </svg>
-              <span className="text-sm font-medium">Google</span>
+              <span className="text-sm font-medium">{t("google")}</span>
             </div>
             {hasGoogleLinked ? (
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1 text-xs text-green-500">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Connected
+                  {t("connected")}
                 </div>
                 <Button
                   variant="ghost"
@@ -511,7 +530,7 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
                   {unlinkingGoogle ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
-                    "Disconnect"
+                    t("disconnect")
                   )}
                 </Button>
               </div>
@@ -525,7 +544,7 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
                 {linkingGoogle ? (
                   <Loader2 className="mr-1 h-3 w-3 animate-spin" />
                 ) : null}
-                Connect
+                {t("connect")}
               </Button>
             )}
           </div>
@@ -535,10 +554,10 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">
-            Monthly Salary
+            {t("monthlySalary")}
           </CardTitle>
           <CardDescription>
-            Set your monthly income to track your budget
+            {t("monthlySalaryDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -547,12 +566,12 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
             className="flex flex-col gap-4 sm:flex-row sm:items-end"
           >
             <div className="flex-1 space-y-2">
-              <Label htmlFor="amount">Salary Amount</Label>
+              <Label htmlFor="amount">{t("salaryAmount")}</Label>
               <Input
                 id="amount"
                 type="number"
                 step="0.01"
-                placeholder="0.00"
+                placeholder={t("salaryPlaceholder")}
                 {...registerSalary("amount", { valueAsNumber: true })}
               />
               {salaryErrors.amount && (
@@ -562,7 +581,7 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
               )}
             </div>
             <div className="w-full space-y-2 sm:w-32">
-              <Label>Currency</Label>
+              <Label>{t("currency")}</Label>
               <Select
                 value={currency}
                 onValueChange={(v) => v && setSalaryValue("currency", v)}
@@ -578,13 +597,13 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
               </Select>
             </div>
             <div className="flex-1 space-y-2">
-              <Label htmlFor="currentSavings">Total Savings (Capital)</Label>
+              <Label htmlFor="currentSavings">{t("totalSavings")}</Label>
               <div className="relative">
                 <Input
                   id="currentSavings"
                   type={isSavingsVisible ? "number" : "password"}
                   step="0.01"
-                  placeholder="0.00"
+                  placeholder={t("savingsPlaceholder")}
                   className="pr-9"
                   {...registerSalary("currentSavings", { valueAsNumber: true })}
                 />
@@ -605,7 +624,7 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
               {savingSalary && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Save
+              {t("save")}
             </Button>
           </form>
         </CardContent>
@@ -614,16 +633,16 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">
-            Categories
+            {t("categories")}
           </CardTitle>
           <CardDescription>
-            Manage your expense categories
+            {t("categoriesDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-2">
             <Input
-              placeholder="New category name"
+              placeholder={t("newCategoryPlaceholder")}
               value={newCategoryName}
               onChange={(e) => setNewCategoryName(e.target.value)}
             />
@@ -636,13 +655,13 @@ export function SettingsClient({ user, categories, salary, hasPassword, hasGoogl
               ) : (
                 <Plus className="h-4 w-4" />
               )}
-              Add
+              {t("addCategory")}
             </Button>
           </div>
           <div className="space-y-2">
             {categories.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                No categories yet. Create your first one above.
+                {t("noCategories")}
               </p>
             )}
             {categories.map((cat) => (

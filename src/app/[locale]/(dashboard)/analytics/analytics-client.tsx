@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "use-intl";
 import {
   Card,
   CardContent,
@@ -55,6 +56,7 @@ const COLORS = [
 ];
 
 export function AnalyticsClient() {
+  const t = useTranslations("Analytics");
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -78,9 +80,9 @@ export function AnalyticsClient() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold">Analytics</h1>
+          <h1 className="text-2xl font-bold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">
-            No data yet. Add some expenses to see insights.
+            {t("noData")}
           </p>
         </div>
       </div>
@@ -90,9 +92,9 @@ export function AnalyticsClient() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Analytics</h1>
+        <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">
-          Your spending insights and trends
+          {t("subtitle")}
         </p>
       </div>
 
@@ -100,36 +102,36 @@ export function AnalyticsClient() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">
-              Total Expenses
+              {t("totalExpenses")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              MAD {data.totalExpenses.toLocaleString()}
+              {t("currency")} {data.totalExpenses.toLocaleString()}
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">
-              Monthly Average
+              {t("monthlyAverage")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              MAD {data.averagePerMonth.toLocaleString()}
+              {t("currency")} {data.averagePerMonth.toLocaleString()}
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">
-              Daily Average
+              {t("dailyAverage")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              MAD {data.dailyAverage.toLocaleString()}
+              {t("currency")} {data.dailyAverage.toLocaleString()}
             </div>
           </CardContent>
         </Card>
@@ -137,17 +139,17 @@ export function AnalyticsClient() {
 
       <Tabs defaultValue="monthly">
         <TabsList>
-          <TabsTrigger value="monthly">Monthly Trend</TabsTrigger>
-          <TabsTrigger value="categories">Top Categories</TabsTrigger>
+          <TabsTrigger value="monthly">{t("monthlyTrend")}</TabsTrigger>
+          <TabsTrigger value="categories">{t("topCategories")}</TabsTrigger>
         </TabsList>
         <TabsContent value="monthly">
           <Card>
             <CardHeader>
               <CardTitle className="text-sm font-medium">
-                Monthly Spending
+                {t("monthlySpending")}
               </CardTitle>
               <CardDescription>
-                Total expenses per month
+                {t("monthlyDesc")}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -167,8 +169,8 @@ export function AnalyticsClient() {
                     <Tooltip
                       // @ts-expect-error - recharts types are not aligned with the runtime API
                       formatter={(value: number) => [
-                        `MAD ${value?.toLocaleString() ?? 0}`,
-                        "Total",
+                        `${t("currency")} ${value?.toLocaleString() ?? 0}`,
+                        t("total"),
                       ]}
                     />
                     <Bar
@@ -186,10 +188,10 @@ export function AnalyticsClient() {
           <Card>
             <CardHeader>
               <CardTitle className="text-sm font-medium">
-                Spending by Category
+                {t("spendingByCategory")}
               </CardTitle>
               <CardDescription>
-                Distribution across categories
+                {t("categoryDesc")}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -218,7 +220,7 @@ export function AnalyticsClient() {
                     <Tooltip
                       // @ts-expect-error - recharts types
                       formatter={(value: number) => [
-                        `MAD ${value?.toLocaleString() ?? 0}`,
+                        `${t("currency")} ${value?.toLocaleString() ?? 0}`,
                       ]}
                     />
                     <Legend />

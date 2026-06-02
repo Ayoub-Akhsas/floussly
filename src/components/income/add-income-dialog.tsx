@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "use-intl";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,13 +20,14 @@ export function AddIncomeDialog({
   open,
   onOpenChange,
   defaultAmount = 0,
-  defaultDescription = "Monthly Salary",
+  defaultDescription,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultAmount?: number;
   defaultDescription?: string;
 }) {
+  const t = useTranslations("IncomeDialog");
   const router = useRouter();
 
   const toDateInput = (d: Date) => {
@@ -43,11 +45,11 @@ export function AddIncomeDialog({
   useEffect(() => {
     if (open) {
       setAmount(defaultAmount > 0 ? String(defaultAmount) : "");
-      setDescription(defaultDescription);
+      setDescription(defaultDescription ?? t("defaultDescription"));
       setDate(toDateInput(new Date()));
       setAmountError("");
     }
-  }, [open, defaultAmount, defaultDescription]);
+  }, [open, defaultAmount, defaultDescription, t]);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -56,12 +58,12 @@ export function AddIncomeDialog({
 
     const parsed = parseFloat(amount);
     if (!amount || isNaN(parsed) || parsed <= 0) {
-      setAmountError("Amount must be greater than 0");
+      setAmountError(t("validation.amountPositive"));
       return;
     }
 
     if (!date) {
-      toast.error("Please select a date");
+      toast.error(t("validation.dateRequired"));
       return;
     }
 
@@ -78,14 +80,14 @@ export function AddIncomeDialog({
         }),
       });
       if (!res.ok) throw new Error();
-      toast.success("Income added");
+      toast.success(t("incomeAdded"));
       setAmount("");
       setDescription("");
       setDate(toDateInput(new Date()));
       onOpenChange(false);
       router.refresh();
     } catch {
-      toast.error("Failed to add income");
+      toast.error(t("incomeAddFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -95,16 +97,16 @@ export function AddIncomeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Income</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="amount">Amount</Label>
+            <Label htmlFor="amount">{t("amount")}</Label>
             <Input
               id="amount"
               type="number"
               step="0.01"
-              placeholder="0.00"
+              placeholder={t("amountPlaceholder")}
               value={amount}
               onChange={(e) => {
                 setAmount(e.target.value);
@@ -116,17 +118,17 @@ export function AddIncomeDialog({
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description">{t("description")}</Label>
             <Input
               id="description"
-              placeholder="Salary, freelance, gift..."
+              placeholder={t("descriptionPlaceholder")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="date">Date</Label>
+            <Label htmlFor="date">{t("date")}</Label>
             <input
               id="date"
               type="date"
@@ -138,7 +140,7 @@ export function AddIncomeDialog({
           </div>
           <Button type="submit" className="w-full" disabled={submitting}>
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Add Income
+            {t("addIncome")}
           </Button>
         </form>
       </DialogContent>

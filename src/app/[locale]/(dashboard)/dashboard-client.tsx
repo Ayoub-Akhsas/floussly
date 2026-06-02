@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslations } from "use-intl";
 import { Plus, Wallet, TrendingDown, TrendingUp, PieChart, PiggyBank, Eye, EyeOff, ChevronDown, ChevronUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -41,6 +42,7 @@ function formatCurrency(amount: number, currency: string) {
 
 function RecentExpensesList({ expenses, currency }: { expenses: DashboardData["recentExpenses"]; currency: string }) {
   const [showAll, setShowAll] = useState(false);
+  const t = useTranslations("Dashboard");
   const display = showAll ? expenses : expenses.slice(0, 3);
 
   return (
@@ -77,9 +79,9 @@ function RecentExpensesList({ expenses, currency }: { expenses: DashboardData["r
           className="mt-3 flex w-full items-center justify-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors md:hidden"
         >
           {showAll ? (
-            <>Show Less <ChevronUp className="h-4 w-4" /></>
+            <>{t("showLess")} <ChevronUp className="h-4 w-4" /></>
           ) : (
-            <>Show All ({expenses.length}) <ChevronDown className="h-4 w-4" /></>
+            <>{t("showAll", { count: expenses.length })} <ChevronDown className="h-4 w-4" /></>
           )}
         </button>
       )}
@@ -95,6 +97,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
   const [isSavingsVisible, setIsSavingsVisible] = useState(false);
   const [scanData, setScanData] = useState<{ amount: number; description: string; date: string } | null>(null);
   const [showAllCards, setShowAllCards] = useState(false);
+  const t = useTranslations("Dashboard");
 
   const currentMonthExpenses = useMemo(() => data.totalSpent ?? 0, [data.totalSpent]);
 
@@ -122,9 +125,9 @@ export function DashboardClient({ data }: { data: DashboardData }) {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end w-full mb-8 gap-6">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold">Dashboard</h1>
+          <h1 className="text-xl md:text-2xl font-bold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">
-            Your cycle spending overview
+            {t("subtitle")}
           </p>
         </div>
         <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-10 overflow-x-auto pb-2 md:pb-0">
@@ -137,11 +140,11 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           />
           <Button variant="outline" onClick={() => setAddIncomeOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
-            Add Income
+            {t("addIncome")}
           </Button>
           <Button onClick={() => setAddOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
-            Add Expense
+            {t("addExpense")}
           </Button>
         </div>
       </div>
@@ -149,7 +152,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Cycle Income</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("cycleIncome")}</CardTitle>
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -157,14 +160,14 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               {formatCurrency(data.currentCycleIncome, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
-              Added this cycle
+              {t("addedThisCycle")}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Spent</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("totalSpent")}</CardTitle>
             <TrendingDown className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
@@ -172,14 +175,14 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               {formatCurrency(currentMonthExpenses, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
-              This cycle
+              {t("thisCycle")}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Remaining</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("remaining")}</CardTitle>
             <TrendingUp className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
@@ -187,14 +190,14 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               {formatCurrency(dynamicRemaining, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {spentPercentage}% used
+              {t("used", { percentage: spentPercentage })}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Daily Avg</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("dailyAvg")}</CardTitle>
             <PieChart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -202,7 +205,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               {formatCurrency(Math.round((currentMonthExpenses / daysInCycle) * 100) / 100, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
-              Per day this cycle
+              {t("perDay")}
             </p>
           </CardContent>
         </Card>
@@ -217,9 +220,9 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           className="gap-1 text-muted-foreground"
         >
           {showAllCards ? (
-            <>Show Less <ChevronUp className="h-4 w-4" /></>
+            <>{t("showLess")} <ChevronUp className="h-4 w-4" /></>
           ) : (
-            <>Show More <ChevronDown className="h-4 w-4" /></>
+            <>{t("showMore")} <ChevronDown className="h-4 w-4" /></>
           )}
         </Button>
       </div>
@@ -236,7 +239,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium">Total Savings</CardTitle>
+                  <CardTitle className="text-sm font-medium">{t("totalSavings")}</CardTitle>
                   <div className="flex items-center gap-1.5">
                     <PiggyBank className="h-4 w-4 text-muted-foreground" />
                     <button
@@ -259,7 +262,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                       : "••••••"}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Current capital
+                    {t("currentCapital")}
                   </p>
                 </CardContent>
               </Card>
@@ -271,14 +274,14 @@ export function DashboardClient({ data }: { data: DashboardData }) {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium">
-            Budget Progress
+            {t("budgetProgress")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           <Progress value={spentPercentage} className="h-3" />
           <div className="flex justify-between text-sm text-muted-foreground">
             <span>
-              {formatCurrency(currentMonthExpenses, data.currency)} spent
+              {t("spent", { amount: formatCurrency(currentMonthExpenses, data.currency) })}
             </span>
             <span>{spentPercentage}%</span>
           </div>
@@ -289,7 +292,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium">
-              Category Breakdown
+              {t("categoryBreakdown")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -299,7 +302,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                No expenses this cycle. Add your first expense!
+                {t("noExpensesCycle")}
               </p>
             )}
           </CardContent>
@@ -308,7 +311,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium">
-              Recent Expenses
+              {t("recentExpenses")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -318,7 +321,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                No expenses yet. Click "Add Expense" to get started.
+                {t("noExpensesYet")}
               </p>
             )}
           </CardContent>
