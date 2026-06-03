@@ -49,6 +49,8 @@ export function FinancialAdvisor() {
     { month: string; current: number; optimized: number }[]
   >([]);
 
+  const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
   const handleGenerate = useCallback(async () => {
     setIsAnalyzing(true);
     setError(null);
@@ -81,7 +83,6 @@ export function FinancialAdvisor() {
 
       const totalSpent = catChart.reduce((s, c) => s + c.total, 0);
       const months = ["Apr", "May", "Jun", "Jul", "Aug", "Sep"];
-      const potential = Math.round(totalSpent * 0.15);
       const current = totalSpent;
       setSavingsData(
         months.map((m, i) => ({
@@ -91,32 +92,38 @@ export function FinancialAdvisor() {
         })),
       );
 
-      const expenses = items.map(
-        (e: {
-          description: string;
-          amount: number;
-          category?: { name: string } | null;
-          date: string;
-        }) => ({
-          title: e.description,
-          amount: e.amount,
-          category: e.category?.name ?? t("uncategorized"),
-          date: e.date,
-        }),
-      );
+      const MAX_RETRIES = 3;
+      const RETRY_DELAY_BASE = 2000;
+      let lastError: Error | null = null;
 
-      const res = await fetch("/api/expenses/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expenses, locale }),
-      });
+      for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+        try {
+          const res = await fetch("/api/expenses/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ locale }),
+          });
 
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error ?? t("analyzeFailed"));
+          if (!res.ok) {
+            if (res.status === 429) {
+              throw new Error(t("rateLimited"));
+            }
+            const err = await res.json();
+            throw new Error(err.error ?? t("analyzeFailed"));
+          }
+
+          setAdvice(await res.json());
+          return;
+        } catch (err) {
+          lastError = err instanceof Error ? err : new Error(t("somethingWentWrong"));
+          const isRateLimit = lastError.message === t("rateLimited");
+          if (attempt < MAX_RETRIES - 1 && !isRateLimit) {
+            await delay(RETRY_DELAY_BASE * Math.pow(2, attempt));
+          }
+        }
       }
 
-      setAdvice(await res.json());
+      throw lastError;
     } catch (err) {
       setError(
         err instanceof Error ? err.message : t("somethingWentWrong"),
@@ -124,7 +131,7 @@ export function FinancialAdvisor() {
     } finally {
       setIsAnalyzing(false);
     }
-  }, [t]);
+  }, [t, locale]);
 
   return (
     <div className="space-y-6">

@@ -298,6 +298,7 @@
     "fetchFailed": "Failed to fetch expenses",
     "analyzeFailed": "Failed to analyze expenses",
     "somethingWentWrong": "Something went wrong",
+    "rateLimited": "AI is experiencing high traffic. Please wait a minute and try again.",
     "currency": "MAD"
   },
   "Common": {

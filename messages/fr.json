@@ -298,6 +298,7 @@
     "fetchFailed": "Échec de la récupération des dépenses",
     "analyzeFailed": "Échec de l'analyse des dépenses",
     "somethingWentWrong": "Une erreur s'est produite",
+    "rateLimited": "L'IA connaît un trafic élevé. Veuillez patienter une minute et réessayer.",
     "currency": "MAD"
   },
   "Common": {
