@@ -2,7 +2,8 @@
 
 import { signOut, useSession } from "next-auth/react";
 import { useTranslations } from "use-intl";
-import { Bell } from "lucide-react";
+import { Link } from "@/lib/navigation";
+import { Bell, Wallet } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -59,7 +60,13 @@ export function DashboardShell({
       <MobileNav />
 
       <div className="flex flex-1 flex-col lg:pl-[112px]">
-        <header className="w-full h-20 flex justify-end items-center px-6 md:px-8 bg-transparent z-40 shrink-0">
+        <header className="w-full h-20 flex items-center justify-between px-6 md:px-8 bg-transparent z-40 shrink-0">
+          <Link href="/dashboard">
+            <div className="flex items-center gap-2">
+              <Wallet className="w-6 h-6 text-white " />
+              <span className="text-white font-bold text-xl tracking-wide">floussly</span>
+            </div>
+          </Link>
           <div className="flex items-center gap-4">
             <LanguageSwitcher />
             <DropdownMenu>
