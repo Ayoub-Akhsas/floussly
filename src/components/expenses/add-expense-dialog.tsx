@@ -80,6 +80,7 @@ export function AddExpenseDialog({
   });
 
   const categoryId = watch("categoryId");
+  const selectedCategoryName = categories.find((c) => c.id === categoryId)?.name;
 
   useEffect(() => {
     if (defaultValues) {
@@ -164,6 +165,7 @@ export function AddExpenseDialog({
               type="number"
               step="0.01"
               placeholder={t("amountPlaceholder")}
+              className="bg-white/5 border-white/10 backdrop-blur-sm focus:ring-1 focus:ring-white/30"
               {...register("amount", { valueAsNumber: true })}
             />
             {errors.amount && (
@@ -175,6 +177,7 @@ export function AddExpenseDialog({
             <Input
               id="description"
               placeholder={t("descriptionPlaceholder")}
+              className="bg-white/5 border-white/10 backdrop-blur-sm focus:ring-1 focus:ring-white/30"
               {...register("description")}
             />
             {errors.description && (
@@ -189,6 +192,7 @@ export function AddExpenseDialog({
               <div className="flex gap-2">
                 <Input
                   placeholder={t("categoryNamePlaceholder")}
+                  className="bg-white/5 border-white/10 backdrop-blur-sm focus:ring-1 focus:ring-white/30"
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
                 />
@@ -209,8 +213,10 @@ export function AddExpenseDialog({
                 value={categoryId}
                 onValueChange={(v) => v && setValue("categoryId", v)}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder={t("categoryPlaceholder")} />
+                <SelectTrigger className="bg-white/5 border-white/10 backdrop-blur-sm focus:ring-1 focus:ring-white/30">
+                  <SelectValue placeholder={t("categoryPlaceholder")}>
+                    {selectedCategoryName}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((cat) => (
@@ -244,7 +250,7 @@ export function AddExpenseDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="date">{t("date")}</Label>
-            <Input id="date" type="date" {...register("date")} />
+            <Input id="date" type="date" className="bg-white/5 border-white/10 backdrop-blur-sm focus:ring-1 focus:ring-white/30 [color-scheme:dark]" {...register("date")} />
             {errors.date && (
               <p className="text-sm text-destructive">{errors.date.message}</p>
             )}

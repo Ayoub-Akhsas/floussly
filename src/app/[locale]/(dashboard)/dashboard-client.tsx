@@ -123,22 +123,23 @@ export function DashboardClient({ data, currentCycle }: { data: DashboardData; c
             {t("subtitle")}
           </p>
         </div>
-        <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0 pb-2 md:pb-0">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto md:flex-nowrap md:gap-3 mt-2 md:mt-0">
           <CycleFilter currentCycle={currentCycle} />
-          <div className="flex items-center gap-3 overflow-x-auto">
+          <div className="flex items-center gap-2 overflow-x-auto sm:gap-3">
           <ScanReceiptButton
             variant="outline"
+            className="px-2 py-1 text-xs sm:px-3 sm:py-1.5 sm:text-sm"
             onScanComplete={(data) => {
               setScanData(data);
               setAddOpen(true);
             }}
           />
-          <Button variant="outline" onClick={() => setAddIncomeOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+          <Button variant="outline" className="px-2 py-1 text-xs sm:px-3 sm:py-1.5 sm:text-sm" onClick={() => setAddIncomeOpen(true)}>
+            <Plus className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" />
             {t("addIncome")}
           </Button>
-          <Button onClick={() => setAddOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+          <Button className="px-2 py-1 text-xs sm:px-3 sm:py-1.5 sm:text-sm" onClick={() => setAddOpen(true)}>
+            <Plus className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" />
             {t("addExpense")}
           </Button>
           </div>
@@ -209,11 +210,11 @@ export function DashboardClient({ data, currentCycle }: { data: DashboardData; c
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="glass-card p-4">
+        <div className="glass-card p-4 min-h-[300px]">
           <h3 className="text-sm font-medium mb-3">{t("dailySpending")}</h3>
           <DailySpendingChart data={data.dailyTotals} />
         </div>
-        <div className="glass-card p-4">
+        <div className="glass-card p-4 min-h-[300px]">
           <h3 className="text-sm font-medium mb-3">{t("spendingByCategory")}</h3>
           <CategoryPieChart categories={data.categoryTotals} />
         </div>
@@ -243,7 +244,7 @@ export function DashboardClient({ data, currentCycle }: { data: DashboardData; c
             exit={{ opacity: 0, y: 10 }}
             transition={{ duration: 0.2 }}
           >
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
                   <CardTitle className="text-sm font-medium">{t("totalSavings")}</CardTitle>

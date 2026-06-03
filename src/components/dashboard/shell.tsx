@@ -118,7 +118,7 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-8">{children}</main>
+        <main className="flex-1 p-4 pb-24 md:p-6 lg:p-8 lg:pb-8">{children}</main>
       </div>
     </div>
   );

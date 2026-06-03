@@ -107,6 +107,7 @@ export function AddIncomeDialog({
               type="number"
               step="0.01"
               placeholder={t("amountPlaceholder")}
+              className="bg-white/5 border-white/10 backdrop-blur-sm focus:ring-1 focus:ring-white/30"
               value={amount}
               onChange={(e) => {
                 setAmount(e.target.value);
@@ -122,6 +123,7 @@ export function AddIncomeDialog({
             <Input
               id="description"
               placeholder={t("descriptionPlaceholder")}
+              className="bg-white/5 border-white/10 backdrop-blur-sm focus:ring-1 focus:ring-white/30"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
