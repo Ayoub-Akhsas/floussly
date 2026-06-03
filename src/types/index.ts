@@ -24,6 +24,11 @@ export interface CategoryTotal {
   percentage: number;
 }
 
+export interface DailyTotal {
+  date: string;
+  total: number;
+}
+
 export interface DashboardData {
   totalSpent: number;
   currentCycleIncome: number;
@@ -34,6 +39,9 @@ export interface DashboardData {
   dailyAverage: number;
   defaultSalary: number;
   currency: Currency;
+  cycleStart: string;
+  cycleEnd: string;
+  dailyTotals: DailyTotal[];
 }
 
 export interface IncomeFormData {

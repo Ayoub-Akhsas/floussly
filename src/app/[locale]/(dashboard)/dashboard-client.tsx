@@ -12,24 +12,10 @@ import { AddIncomeDialog } from "@/components/income/add-income-dialog";
 import { ScanReceiptButton } from "@/components/expenses/scan-receipt-button";
 import { ExpandableSpeedDial } from "@/components/layout/expandable-speed-dial";
 import { CategoryBreakdown } from "@/components/dashboard/category-breakdown";
+import { CycleFilter } from "@/components/dashboard/cycle-filter";
+import { DailySpendingChart } from "@/components/dashboard/charts/daily-spending-chart";
+import { CategoryPieChart } from "@/components/dashboard/charts/category-pie-chart";
 import type { DashboardData } from "@/types";
-
-const CYCLE_DAY = 25;
-
-const getCurrentCycleDates = () => {
-  const today = new Date();
-  let cycleStart, cycleEnd;
-
-  if (today.getDate() >= CYCLE_DAY) {
-    cycleStart = new Date(today.getFullYear(), today.getMonth(), CYCLE_DAY);
-    cycleEnd = new Date(today.getFullYear(), today.getMonth() + 1, CYCLE_DAY - 1, 23, 59, 59);
-  } else {
-    cycleStart = new Date(today.getFullYear(), today.getMonth() - 1, CYCLE_DAY);
-    cycleEnd = new Date(today.getFullYear(), today.getMonth(), CYCLE_DAY - 1, 23, 59, 59);
-  }
-
-  return { cycleStart, cycleEnd };
-};
 
 function formatCurrency(amount: number, currency: string) {
   const symbols: Record<string, string> = {
@@ -91,7 +77,7 @@ function RecentExpensesList({ expenses, currency }: { expenses: DashboardData["r
 
 const baseCapital = 21422;
 
-export function DashboardClient({ data }: { data: DashboardData }) {
+export function DashboardClient({ data, currentCycle }: { data: DashboardData; currentCycle: string }) {
   const [addOpen, setAddOpen] = useState(false);
   const [addIncomeOpen, setAddIncomeOpen] = useState(false);
   const [isSavingsVisible, setIsSavingsVisible] = useState(false);
@@ -115,11 +101,11 @@ export function DashboardClient({ data }: { data: DashboardData }) {
   }, [currentMonthExpenses, data.currentCycleIncome]);
 
   const daysInCycle = useMemo(() => {
-    const { cycleStart } = getCurrentCycleDates();
-    const now = new Date();
+    const start = new Date(data.cycleStart);
+    const end = new Date(data.cycleEnd);
     const msInDay = 1000 * 60 * 60 * 24;
-    return Math.max(1, Math.floor((now.getTime() - cycleStart.getTime()) / msInDay) + 1);
-  }, []);
+    return Math.max(1, Math.floor((end.getTime() - start.getTime()) / msInDay) + 1);
+  }, [data.cycleStart, data.cycleEnd]);
 
   return (
     <div className="space-y-6">
@@ -130,7 +116,9 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             {t("subtitle")}
           </p>
         </div>
-        <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-10 overflow-x-auto pb-2 md:pb-0">
+        <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-10 pb-2 md:pb-0">
+          <CycleFilter currentCycle={currentCycle} />
+          <div className="flex items-center gap-3 overflow-x-auto">
           <ScanReceiptButton
             variant="outline"
             onScanComplete={(data) => {
@@ -146,6 +134,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             <Plus className="mr-2 h-4 w-4" />
             {t("addExpense")}
           </Button>
+          </div>
         </div>
       </div>
 
@@ -202,7 +191,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           </CardHeader>
           <CardContent>
             <div className="text-lg md:text-2xl font-bold">
-              {formatCurrency(Math.round((currentMonthExpenses / daysInCycle) * 100) / 100, data.currency)}
+              {formatCurrency(data.dailyAverage, data.currency)}
             </div>
             <p className="text-xs text-muted-foreground">
               {t("perDay")}
@@ -210,6 +199,17 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           </CardContent>
         </Card>
 
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="glass-card p-4">
+          <h3 className="text-sm font-medium mb-3">{t("dailySpending")}</h3>
+          <DailySpendingChart data={data.dailyTotals} />
+        </div>
+        <div className="glass-card p-4">
+          <h3 className="text-sm font-medium mb-3">{t("spendingByCategory")}</h3>
+          <CategoryPieChart categories={data.categoryTotals} />
+        </div>
       </div>
 
       <div className="flex justify-center">

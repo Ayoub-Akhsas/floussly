@@ -31,6 +31,8 @@
     "showAll": "Show All ({count})",
     "noExpensesCycle": "No expenses this cycle. Add your first expense!",
     "noExpensesYet": "No expenses yet. Click \"Add Expense\" to get started.",
+    "dailySpending": "Daily Spending",
+    "spendingByCategory": "Spending by Category",
     "totalSavings": "Total Savings",
     "currentCapital": "Current capital"
   },

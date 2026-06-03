@@ -31,6 +31,8 @@
     "showAll": "Tout afficher ({count})",
     "noExpensesCycle": "Aucune dépense ce cycle. Ajoutez votre première dépense !",
     "noExpensesYet": "Aucune dépense pour l'instant. Cliquez sur \"Ajouter une dépense\" pour commencer.",
+    "dailySpending": "Dépenses quotidiennes",
+    "spendingByCategory": "Dépenses par catégorie",
     "totalSavings": "Épargne totale",
     "currentCapital": "Capital actuel"
   },

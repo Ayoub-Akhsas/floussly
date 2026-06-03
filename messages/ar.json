@@ -31,6 +31,8 @@
     "showAll": "عرض الكل ({count})",
     "noExpensesCycle": "لا توجد مصروفات هذه الدورة. أضف أول مصروف لك!",
     "noExpensesYet": "لا توجد مصروفات بعد. انقر على \"إضافة مصروف\" للبدء.",
+    "dailySpending": "الإنفاق اليومي",
+    "spendingByCategory": "الإنفاق حسب الفئة",
     "totalSavings": "إجمالي المدخرات",
     "currentCapital": "رأس المال الحالي"
   },
