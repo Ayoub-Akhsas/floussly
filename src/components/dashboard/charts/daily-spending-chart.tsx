@@ -54,12 +54,12 @@ export function DailySpendingChart({ data }: { data: DailyTotal[] }) {
         smooth: true,
         symbol: "circle",
         symbolSize: 6,
-        lineStyle: { color: "#818cf8", width: 2 },
-        itemStyle: { color: "#818cf8" },
+        lineStyle: { color: "#8b5cf6", width: 2 },
+        itemStyle: { color: "#8b5cf6" },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: "rgba(129,140,248,0.3)" },
-            { offset: 1, color: "rgba(129,140,248,0.02)" },
+            { offset: 0, color: "rgba(139,92,246,0.5)" },
+            { offset: 1, color: "rgba(139,92,246,0)" },
           ]),
         },
       },

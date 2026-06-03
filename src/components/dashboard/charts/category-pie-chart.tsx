@@ -19,6 +19,7 @@ export function CategoryPieChart({ categories }: { categories: CategoryTotal[] }
 
     return {
       backgroundColor: "transparent",
+      color: ["#8b5cf6", "#ec4899", "#14b8a6", "#f59e0b", "#3b82f6", "#10b981", "#f43f5e"],
       tooltip: {
         trigger: "item" as const,
         backgroundColor: "rgba(10,15,28,0.9)",
@@ -52,7 +53,6 @@ export function CategoryPieChart({ categories }: { categories: CategoryTotal[] }
           data: filtered.map((c) => ({
             name: c.name,
             value: c.total,
-            itemStyle: { color: c.color },
           })),
         },
       ],

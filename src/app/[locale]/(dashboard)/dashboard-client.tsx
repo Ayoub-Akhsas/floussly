@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTranslations } from "use-intl";
 import { Plus, Wallet, TrendingDown, TrendingUp, PieChart, PiggyBank, Eye, EyeOff, ChevronDown, ChevronUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { ProgressTrack, ProgressIndicator } from "@/components/ui/progress";
+import { Progress as ProgressPrimitive } from "@base-ui/react/progress";
 import { Button } from "@/components/ui/button";
 import { AddExpenseDialog } from "@/components/expenses/add-expense-dialog";
 import { AddIncomeDialog } from "@/components/income/add-income-dialog";
@@ -100,6 +101,12 @@ export function DashboardClient({ data, currentCycle }: { data: DashboardData; c
     return Math.round((currentMonthExpenses / (data.currentCycleIncome ?? 0)) * 100);
   }, [currentMonthExpenses, data.currentCycleIncome]);
 
+  const progressColor = useMemo(() => {
+    if (spentPercentage >= 80) return "bg-rose-500 shadow-[0_0_10px_#f43f5e]"
+    if (spentPercentage >= 50) return "bg-amber-500 shadow-[0_0_10px_#f59e0b]"
+    return "bg-indigo-500 shadow-[0_0_10px_#8b5cf6]"
+  }, [spentPercentage])
+
   const daysInCycle = useMemo(() => {
     const start = new Date(data.cycleStart);
     const end = new Date(data.cycleEnd);
@@ -109,14 +116,14 @@ export function DashboardClient({ data, currentCycle }: { data: DashboardData; c
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end w-full mb-8 gap-6">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end w-full mb-4 gap-4">
         <div>
           <h1 className="text-xl md:text-2xl font-bold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">
             {t("subtitle")}
           </p>
         </div>
-        <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-10 pb-2 md:pb-0">
+        <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0 pb-2 md:pb-0">
           <CycleFilter currentCycle={currentCycle} />
           <div className="flex items-center gap-3 overflow-x-auto">
           <ScanReceiptButton
@@ -278,7 +285,11 @@ export function DashboardClient({ data, currentCycle }: { data: DashboardData; c
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <Progress value={spentPercentage} className="h-3" />
+          <ProgressPrimitive.Root value={spentPercentage}>
+            <ProgressTrack className="bg-white/10 rounded-full h-3">
+              <ProgressIndicator className={`h-full rounded-full transition-all duration-500 ease-out ${progressColor}`} />
+            </ProgressTrack>
+          </ProgressPrimitive.Root>
           <div className="flex justify-between text-sm text-muted-foreground">
             <span>
               {t("spent", { amount: formatCurrency(currentMonthExpenses, data.currency) })}
