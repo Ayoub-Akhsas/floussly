@@ -187,48 +187,53 @@ export async function POST(request: Request) {
   }
 
   try {
+    const userId = session.user.id;
     const body = await request.json();
 
     if (body.type === "category") {
-      const cat = await db
-        .insert(categories)
-        .values({
-          name: body.name,
-          userId: session.user.id,
-          color: body.color ?? "#6366f1",
-          icon: body.icon ?? "shopping-cart",
-        })
-        .returning();
+      const cat = await db.transaction(async (tx) => {
+        return tx
+          .insert(categories)
+          .values({
+            name: body.name,
+            userId,
+            color: body.color ?? "#6366f1",
+            icon: body.icon ?? "shopping-cart",
+          })
+          .returning();
+      });
       await invalidateCache(session.user.id, "dashboard:*", "expenses");
       publishEvent(session.user.id, "category:created", { id: cat[0].id, name: cat[0].name });
       return NextResponse.json(cat[0], { status: 201 });
     }
 
     if (body.type === "salary") {
-      const existing = await db
-        .select()
-        .from(salaryConfig)
-        .where(eq(salaryConfig.userId, session.user.id))
-        .then((r) => r[0]);
+      await db.transaction(async (tx) => {
+        const existing = await tx
+          .select()
+          .from(salaryConfig)
+          .where(eq(salaryConfig.userId, userId))
+          .then((r) => r[0]);
 
-      if (existing) {
-        await db
-          .update(salaryConfig)
-          .set({
+        if (existing) {
+          await tx
+            .update(salaryConfig)
+            .set({
+              amount: body.amount.toString(),
+              currency: body.currency ?? "MAD",
+              currentSavings: body.currentSavings?.toString(),
+              updatedAt: new Date(),
+            })
+            .where(eq(salaryConfig.userId, userId));
+        } else {
+          await tx.insert(salaryConfig).values({
+            userId,
             amount: body.amount.toString(),
             currency: body.currency ?? "MAD",
-            currentSavings: body.currentSavings?.toString(),
-            updatedAt: new Date(),
-          })
-          .where(eq(salaryConfig.userId, session.user.id));
-      } else {
-        await db.insert(salaryConfig).values({
-          userId: session.user.id,
-          amount: body.amount.toString(),
-          currency: body.currency ?? "MAD",
-          currentSavings: body.currentSavings?.toString() ?? "0",
-        });
-      }
+            currentSavings: body.currentSavings?.toString() ?? "0",
+          });
+        }
+      });
 
       await invalidateCache(session.user.id, "dashboard:*");
       revalidatePath("/", "layout");
@@ -238,17 +243,19 @@ export async function POST(request: Request) {
 
     const isIncome = body.type === "income";
 
-    const exp = await db
-      .insert(expenses)
-      .values({
-        userId: session.user.id,
-        amount: body.amount.toString(),
-        description: body.description,
-        categoryId: isIncome ? null : body.categoryId,
-        type: body.type ?? "expense",
-        date: new Date(body.date),
-      })
-      .returning();
+    const exp = await db.transaction(async (tx) => {
+      return tx
+        .insert(expenses)
+        .values({
+          userId,
+          amount: body.amount.toString(),
+          description: body.description,
+          categoryId: isIncome ? null : body.categoryId,
+          type: body.type ?? "expense",
+          date: new Date(body.date),
+        })
+        .returning();
+    });
 
     await invalidateCache(session.user.id, "dashboard:*", "expenses");
     revalidatePath("/", "layout");
@@ -272,29 +279,38 @@ export async function PUT(request: Request) {
   }
 
   try {
+    const userId = session.user.id;
     const body = await request.json();
     const { id, amount, description, categoryId, date } = body;
 
-    const exp = await db
-      .select()
-      .from(expenses)
-      .where(eq(expenses.id, id))
-      .then((r) => r[0]);
+    const result = await db.transaction(async (tx) => {
+      const exp = await tx
+        .select()
+        .from(expenses)
+        .where(eq(expenses.id, id))
+        .then((r) => r[0]);
 
-    if (!exp || exp.userId !== session.user.id) {
+      if (!exp || exp.userId !== userId) {
+        return [];
+      }
+
+      return tx
+        .update(expenses)
+        .set({
+          amount: amount.toString(),
+          description,
+          categoryId,
+          date: new Date(date),
+        })
+        .where(eq(expenses.id, id))
+        .returning();
+    });
+
+    if (result.length === 0) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    const [updated] = await db
-      .update(expenses)
-      .set({
-        amount: amount.toString(),
-        description,
-        categoryId,
-        date: new Date(date),
-      })
-      .where(eq(expenses.id, id))
-      .returning();
+    const updated = result[0];
 
     await invalidateCache(session.user.id, "dashboard:*", "expenses");
     revalidatePath("/", "layout");
@@ -317,19 +333,28 @@ export async function DELETE(request: Request) {
   }
 
   try {
+    const userId = session.user.id;
     const { id } = await request.json();
 
-    const exp = await db
-      .select()
-      .from(expenses)
-      .where(eq(expenses.id, id))
-      .then((r) => r[0]);
+    const deleted = await db.transaction(async (tx) => {
+      const exp = await tx
+        .select()
+        .from(expenses)
+        .where(eq(expenses.id, id))
+        .then((r) => r[0]);
 
-    if (!exp || exp.userId !== session.user.id) {
+      if (!exp || exp.userId !== userId) {
+        return false;
+      }
+
+      await tx.delete(expenses).where(eq(expenses.id, id));
+      return true;
+    });
+
+    if (!deleted) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    await db.delete(expenses).where(eq(expenses.id, id));
     await invalidateCache(session.user.id, "dashboard:*", "expenses");
     revalidatePath("/", "layout");
     publishEvent(session.user.id, "expense:deleted", { id });

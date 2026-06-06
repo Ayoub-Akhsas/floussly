@@ -42,18 +42,21 @@ export async function POST(request: Request) {
   }
 
   try {
+    const userId = session.user.id;
     const body = await request.json();
-    const sub = await db
-      .insert(subscriptions)
-      .values({
-        userId: session.user.id,
-        name: body.name,
-        amount: body.amount.toString(),
-        billingCycle: body.billingCycle,
-        categoryId: body.categoryId,
-        nextBillingDate: new Date(body.nextBillingDate),
-      })
-      .returning();
+    const sub = await db.transaction(async (tx) => {
+      return tx
+        .insert(subscriptions)
+        .values({
+          userId,
+          name: body.name,
+          amount: body.amount.toString(),
+          billingCycle: body.billingCycle,
+          categoryId: body.categoryId,
+          nextBillingDate: new Date(body.nextBillingDate),
+        })
+        .returning();
+    });
 
     await invalidateCache(session.user.id, "subscriptions");
     revalidatePath("/", "layout");

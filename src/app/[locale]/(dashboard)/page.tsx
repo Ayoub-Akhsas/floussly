@@ -50,77 +50,58 @@ async function getDashboardData(
   cycleKey: string,
 ): Promise<DashboardData> {
   return getCached<DashboardData>(userId, `dashboard:${cycleKey}`, async () => {
-    const cycleExpenses = await db
-      .select()
-      .from(expenses)
-      .where(
-        and(
-          eq(expenses.userId, userId),
-          eq(expenses.type, "expense"),
-          sql`${expenses.date} >= ${startDate}`,
-          sql`${expenses.date} <= ${endDate}`,
-        ),
-      )
-      .orderBy(expenses.date);
+    const [cycleRows, lifetimeRows, allCategories, salaryRow] = await Promise.all([
+      db
+        .select()
+        .from(expenses)
+        .where(
+          and(
+            eq(expenses.userId, userId),
+            sql`${expenses.date} >= ${startDate}`,
+            sql`${expenses.date} <= ${endDate}`,
+          ),
+        )
+        .orderBy(expenses.date),
+      db
+        .select({
+          type: expenses.type,
+          total: sql<number>`COALESCE(SUM(${expenses.amount}), 0)`,
+        })
+        .from(expenses)
+        .where(eq(expenses.userId, userId))
+        .groupBy(expenses.type),
+      db
+        .select()
+        .from(categories)
+        .where(eq(categories.userId, userId)),
+      db
+        .select()
+        .from(salaryConfig)
+        .where(eq(salaryConfig.userId, userId))
+        .then((r) => r[0] ?? null),
+    ]);
 
-    const cycleIncomes = await db
-      .select()
-      .from(expenses)
-      .where(
-        and(
-          eq(expenses.userId, userId),
-          eq(expenses.type, "income"),
-          sql`${expenses.date} >= ${startDate}`,
-          sql`${expenses.date} <= ${endDate}`,
-        ),
-      );
-
-    const allExpenses = await db
-      .select()
-      .from(expenses)
-      .where(
-        and(eq(expenses.userId, userId), eq(expenses.type, "expense")),
-      );
-
-    const allIncomes = await db
-      .select()
-      .from(expenses)
-      .where(
-        and(eq(expenses.userId, userId), eq(expenses.type, "income")),
-      );
-
-    const allCategories = await db
-      .select()
-      .from(categories)
-      .where(eq(categories.userId, userId));
-
-    const salaryRow = await db
-      .select()
-      .from(salaryConfig)
-      .where(eq(salaryConfig.userId, userId))
-      .then((rows) => rows[0] ?? null);
-
-    const categoryMap = new Map(allCategories.map((c) => [c.id, c]));
+    const cycleExpenses = cycleRows.filter((r) => r.type === "expense");
+    const cycleIncomes = cycleRows.filter((r) => r.type === "income");
 
     const totalSpent = cycleExpenses.reduce(
-      (sum, e) => sum + Number(e.amount),
+      (s, e) => s + Number(e.amount),
       0,
     );
 
     const currentCycleIncome = cycleIncomes.reduce(
-      (sum, e) => sum + Number(e.amount),
+      (s, e) => s + Number(e.amount),
       0,
     );
 
-    const totalLifetimeExpenses = allExpenses.reduce(
-      (sum, e) => sum + Number(e.amount),
-      0,
+    const lifetimeExpenseTotal = Number(
+      lifetimeRows.find((r) => r.type === "expense")?.total ?? 0,
+    );
+    const lifetimeIncomeTotal = Number(
+      lifetimeRows.find((r) => r.type === "income")?.total ?? 0,
     );
 
-    const totalLifetimeIncome = allIncomes.reduce(
-      (sum, e) => sum + Number(e.amount),
-      0,
-    );
+    const categoryMap = new Map(allCategories.map((c) => [c.id, c]));
 
     const categoryTotalsMap = new Map<string, CategoryTotal>();
     for (const cat of allCategories) {
@@ -186,8 +167,8 @@ async function getDashboardData(
     return {
       totalSpent,
       currentCycleIncome,
-      totalLifetimeIncome,
-      totalLifetimeExpenses,
+      totalLifetimeIncome: lifetimeIncomeTotal,
+      totalLifetimeExpenses: lifetimeExpenseTotal,
       categoryTotals,
       recentExpenses,
       dailyAverage: Math.round(dailyAverage * 100) / 100,

@@ -14,19 +14,28 @@ export async function DELETE(request: Request) {
   }
 
   try {
+    const userId = session.user.id;
     const { id } = await request.json();
 
-    const cat = await db
-      .select()
-      .from(categories)
-      .where(eq(categories.id, id))
-      .then((r) => r[0]);
+    const deleted = await db.transaction(async (tx) => {
+      const cat = await tx
+        .select()
+        .from(categories)
+        .where(eq(categories.id, id))
+        .then((r) => r[0]);
 
-    if (!cat || cat.userId !== session.user.id) {
+      if (!cat || cat.userId !== userId) {
+        return false;
+      }
+
+      await tx.delete(categories).where(eq(categories.id, id));
+      return true;
+    });
+
+    if (!deleted) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    await db.delete(categories).where(eq(categories.id, id));
     await invalidateCache(session.user.id, "dashboard:*");
     revalidatePath("/", "layout");
     publishEvent(session.user.id, "category:deleted", { id });

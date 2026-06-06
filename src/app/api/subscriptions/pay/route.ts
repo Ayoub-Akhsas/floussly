@@ -30,36 +30,45 @@ export async function POST(request: Request) {
   }
 
   try {
+    const userId = session.user.id;
     const { id } = await request.json();
 
-    const sub = await db
-      .select()
-      .from(subscriptions)
-      .where(eq(subscriptions.id, id))
-      .then((r) => r[0]);
+    const sub = await db.transaction(async (tx) => {
+      const sub = await tx
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.id, id))
+        .then((r) => r[0]);
 
-    if (!sub || sub.userId !== session.user.id) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
+      if (!sub || sub.userId !== userId) {
+        return null;
+      }
 
-    const now = new Date();
-    await db.insert(expenses).values({
-      userId: session.user.id,
-      amount: sub.amount,
-      description: `${sub.name} (Subscription)`,
-      categoryId: sub.categoryId,
-      date: now,
+      const now = new Date();
+      await tx.insert(expenses).values({
+        userId,
+        amount: sub.amount,
+        description: `${sub.name} (Subscription)`,
+        categoryId: sub.categoryId,
+        date: now,
+      });
+
+      const nextDate = computeNextDate(
+        new Date(sub.nextBillingDate),
+        sub.billingCycle,
+      );
+
+      await tx
+        .update(subscriptions)
+        .set({ nextBillingDate: nextDate })
+        .where(eq(subscriptions.id, id));
+
+      return sub;
     });
 
-    const nextDate = computeNextDate(
-      new Date(sub.nextBillingDate),
-      sub.billingCycle,
-    );
-
-    await db
-      .update(subscriptions)
-      .set({ nextBillingDate: nextDate })
-      .where(eq(subscriptions.id, id));
+    if (!sub) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
 
     await invalidateCache(session.user.id, "dashboard:*", "expenses", "subscriptions");
     revalidatePath("/", "layout");
