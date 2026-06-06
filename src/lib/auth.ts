@@ -5,7 +5,9 @@ import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { rateLimitByIp } from "@/lib/rate-limit";
 
 function createConfig() {
   const db = getDb();
@@ -36,6 +38,12 @@ function createConfig() {
             .then((r) => r[0]);
 
           if (!user) return null;
+
+          const valid = await bcrypt.compare(
+            credentials.password as string,
+            user.passwordHash ?? "",
+          );
+          if (!valid) return null;
 
           return {
             id: user.id,
@@ -76,6 +84,13 @@ export const handlers = {
     return auth.handlers.GET(req);
   },
   POST: async (req: NextRequest) => {
+    const rl = await rateLimitByIp(req, 10, 900);
+    if (!rl.success) {
+      return NextResponse.json(
+        { error: "Too many requests. Try again later." },
+        { status: 429 },
+      );
+    }
     const auth = getAuth();
     return auth.handlers.POST(req);
   },

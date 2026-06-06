@@ -2,8 +2,18 @@ import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { rateLimitByIp } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  const rl = await rateLimitByIp(request, 5, 3600);
+  if (!rl.success) {
+    return NextResponse.json(
+      { error: "Too many registration attempts. Try again later." },
+      { status: 429 },
+    );
+  }
+
   try {
     const { name, email, password } = await request.json();
 
@@ -34,9 +44,12 @@ export async function POST(request: Request) {
       );
     }
 
+    const passwordHash = await bcrypt.hash(password, 12);
+
     await db.insert(users).values({
       name,
       email,
+      passwordHash,
     });
 
     return NextResponse.json({ success: true }, { status: 201 });
