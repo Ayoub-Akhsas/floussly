@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { categories, expenses } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { invalidateCache } from "@/lib/redis";
+import { publishEvent } from "@/lib/event-bus";
 import { revalidatePath } from "next/cache";
 
 export async function DELETE(request: Request) {
@@ -28,6 +29,7 @@ export async function DELETE(request: Request) {
     await db.delete(categories).where(eq(categories.id, id));
     await invalidateCache(session.user.id, "dashboard");
     revalidatePath("/settings");
+    publishEvent(session.user.id, "category:deleted", { id });
 
     return NextResponse.json({ success: true });
   } catch (error) {

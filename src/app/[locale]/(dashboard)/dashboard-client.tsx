@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslations } from "use-intl";
+import { useEventStream } from "@/hooks/use-event-stream";
 import { Plus, Wallet, TrendingDown, TrendingUp, PieChart, PiggyBank, Eye, EyeOff, ChevronDown, ChevronUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProgressTrack, ProgressIndicator } from "@/components/ui/progress";
@@ -113,6 +115,12 @@ export function DashboardClient({ data, currentCycle }: { data: DashboardData; c
     const msInDay = 1000 * 60 * 60 * 24;
     return Math.max(1, Math.floor((end.getTime() - start.getTime()) / msInDay) + 1);
   }, [data.cycleStart, data.cycleEnd]);
+
+  const router = useRouter();
+  const handleEvent = useCallback(() => {
+    router.refresh();
+  }, [router]);
+  useEventStream(handleEvent);
 
   return (
     <div className="space-y-6">

@@ -11,6 +11,7 @@ import {
   CreditCard,
   ArrowRight,
 } from "lucide-react";
+import { useEventStream } from "@/hooks/use-event-stream";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -93,6 +94,13 @@ export function SubscriptionsClient({
   useEffect(() => {
     fetchSubscriptions();
   }, [fetchSubscriptions]);
+
+  const handleStreamEvent = useCallback((event: { type: string }) => {
+    if (event.type.startsWith("subscription:")) {
+      fetchSubscriptions();
+    }
+  }, [fetchSubscriptions]);
+  useEventStream(handleStreamEvent);
 
   const handlePay = async (id: string) => {
     setPayingId(id);

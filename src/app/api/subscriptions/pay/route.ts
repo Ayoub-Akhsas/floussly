@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { subscriptions, expenses } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { invalidateCache } from "@/lib/redis";
+import { publishEvent } from "@/lib/event-bus";
 import { revalidatePath } from "next/cache";
 import { addMonths, addWeeks, addYears } from "date-fns";
 
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
     revalidatePath("/");
     revalidatePath("/expenses");
     revalidatePath("/subscriptions");
+    publishEvent(session.user.id, "subscription:paid", { id: sub.id });
 
     return NextResponse.json({ success: true });
   } catch (error) {

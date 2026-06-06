@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "next/navigation";
 import { Search, Trash2, Loader2, Pencil, Download } from "lucide-react";
+import { useEventStream } from "@/hooks/use-event-stream";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -102,6 +103,13 @@ export function ExpensesClient({
   useEffect(() => {
     fetchExpenses();
   }, [fetchExpenses]);
+
+  const handleStreamEvent = useCallback((event: { type: string }) => {
+    if (event.type.startsWith("expense:") || event.type.startsWith("income:") || event.type.startsWith("category:") || event.type === "salary:updated") {
+      fetchExpenses();
+    }
+  }, [fetchExpenses]);
+  useEventStream(handleStreamEvent);
 
   const handleDelete = async (id: string) => {
     setDeleting(id);

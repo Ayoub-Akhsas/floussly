@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { expenses, categories, salaryConfig } from "@/lib/db/schema";
 import { eq, and, sql, desc, asc } from "drizzle-orm";
 import { invalidateCache } from "@/lib/redis";
+import { publishEvent } from "@/lib/event-bus";
 import { startOfMonth, endOfMonth } from "date-fns";
 import { revalidatePath } from "next/cache";
 
@@ -199,6 +200,7 @@ export async function POST(request: Request) {
         })
         .returning();
       await invalidateCache(session.user.id, "dashboard", "expenses");
+      publishEvent(session.user.id, "category:created", { id: cat[0].id, name: cat[0].name });
       return NextResponse.json(cat[0], { status: 201 });
     }
 
@@ -230,6 +232,7 @@ export async function POST(request: Request) {
 
       await invalidateCache(session.user.id, "dashboard");
       revalidatePath("/");
+      publishEvent(session.user.id, "salary:updated", {});
       return NextResponse.json({ success: true });
     }
 
@@ -250,6 +253,9 @@ export async function POST(request: Request) {
     await invalidateCache(session.user.id, "dashboard", "expenses");
     revalidatePath("/");
     revalidatePath("/expenses");
+    publishEvent(session.user.id, `${isIncome ? "income" : "expense"}:created`, {
+      id: exp[0].id,
+    });
     return NextResponse.json(exp[0], { status: 201 });
   } catch (error) {
     console.error("Expense API error:", error);
@@ -294,6 +300,7 @@ export async function PUT(request: Request) {
     await invalidateCache(session.user.id, "dashboard", "expenses");
     revalidatePath("/");
     revalidatePath("/expenses");
+    publishEvent(session.user.id, "expense:updated", { id: updated.id });
 
     return NextResponse.json({ ...updated, amount: Number(updated.amount) });
   } catch (error) {
@@ -328,6 +335,7 @@ export async function DELETE(request: Request) {
     await invalidateCache(session.user.id, "dashboard", "expenses");
     revalidatePath("/");
     revalidatePath("/expenses");
+    publishEvent(session.user.id, "expense:deleted", { id });
 
     return NextResponse.json({ success: true });
   } catch (error) {

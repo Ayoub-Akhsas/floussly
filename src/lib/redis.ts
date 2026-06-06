@@ -2,7 +2,7 @@ import { Redis } from "@upstash/redis";
 
 let _redis: Redis | null = null;
 
-function getRedis() {
+export function getRedis() {
   if (!_redis) {
     _redis = new Redis({
       url: process.env.UPSTASH_REDIS_REST_URL!,

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { subscriptions, categories } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { invalidateCache } from "@/lib/redis";
+import { publishEvent } from "@/lib/event-bus";
 import { revalidatePath } from "next/cache";
 
 export async function GET() {
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
 
     await invalidateCache(session.user.id, "subscriptions");
     revalidatePath("/subscriptions");
+    publishEvent(session.user.id, "subscription:created", { id: sub[0].id });
     return NextResponse.json(sub[0], { status: 201 });
   } catch (error) {
     console.error("Subscription API error:", error);
