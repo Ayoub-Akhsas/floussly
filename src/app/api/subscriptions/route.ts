@@ -56,7 +56,7 @@ export async function POST(request: Request) {
       .returning();
 
     await invalidateCache(session.user.id, "subscriptions");
-    revalidatePath("/subscriptions");
+    revalidatePath("/", "layout");
     publishEvent(session.user.id, "subscription:created", { id: sub[0].id });
     return NextResponse.json(sub[0], { status: 201 });
   } catch (error) {

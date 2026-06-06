@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { invalidateCache } from "@/lib/redis";
 import { publishEvent } from "@/lib/event-bus";
 import { revalidatePath } from "next/cache";
 
@@ -66,6 +67,7 @@ export async function PATCH(request: Request) {
         .set({ passwordHash })
         .where(eq(users.id, session.user.id));
 
+      revalidatePath("/", "layout");
       publishEvent(session.user.id, "user:updated", {});
       return NextResponse.json({ success: true });
     }
@@ -95,7 +97,7 @@ export async function PATCH(request: Request) {
       })
       .where(eq(users.id, session.user.id));
 
-    revalidatePath("/settings");
+    revalidatePath("/", "layout");
     publishEvent(session.user.id, "user:updated", {});
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -27,8 +27,8 @@ export async function DELETE(request: Request) {
     }
 
     await db.delete(categories).where(eq(categories.id, id));
-    await invalidateCache(session.user.id, "dashboard");
-    revalidatePath("/settings");
+    await invalidateCache(session.user.id, "dashboard:*");
+    revalidatePath("/", "layout");
     publishEvent(session.user.id, "category:deleted", { id });
 
     return NextResponse.json({ success: true });

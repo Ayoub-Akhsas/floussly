@@ -61,10 +61,8 @@ export async function POST(request: Request) {
       .set({ nextBillingDate: nextDate })
       .where(eq(subscriptions.id, id));
 
-    await invalidateCache(session.user.id, "dashboard", "expenses", "subscriptions");
-    revalidatePath("/");
-    revalidatePath("/expenses");
-    revalidatePath("/subscriptions");
+    await invalidateCache(session.user.id, "dashboard:*", "expenses", "subscriptions");
+    revalidatePath("/", "layout");
     publishEvent(session.user.id, "subscription:paid", { id: sub.id });
 
     return NextResponse.json({ success: true });

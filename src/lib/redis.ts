@@ -36,13 +36,26 @@ export async function invalidateCache(
   userId: string,
   ...prefixes: string[]
 ): Promise<void> {
+  const redis = getRedis();
+
   if (prefixes.length === 0) {
     const pattern = `floussly:${userId}:*`;
-    const keys = await getRedis().keys(pattern);
-    if (keys.length > 0) await getRedis().del(...keys);
+    const keys = await redis.keys(pattern);
+    if (keys.length > 0) await redis.del(...keys);
     return;
   }
 
-  const keys = prefixes.map((p) => getKey(userId, p));
-  await getRedis().del(...keys);
+  const keysToDelete: string[] = [];
+
+  for (const p of prefixes) {
+    if (p.endsWith(":*")) {
+      const pattern = `floussly:${userId}:${p}`;
+      const matched = await redis.keys(pattern);
+      keysToDelete.push(...matched);
+    } else {
+      keysToDelete.push(getKey(userId, p));
+    }
+  }
+
+  if (keysToDelete.length > 0) await redis.del(...keysToDelete);
 }

@@ -199,7 +199,7 @@ export async function POST(request: Request) {
           icon: body.icon ?? "shopping-cart",
         })
         .returning();
-      await invalidateCache(session.user.id, "dashboard", "expenses");
+      await invalidateCache(session.user.id, "dashboard:*", "expenses");
       publishEvent(session.user.id, "category:created", { id: cat[0].id, name: cat[0].name });
       return NextResponse.json(cat[0], { status: 201 });
     }
@@ -230,8 +230,8 @@ export async function POST(request: Request) {
         });
       }
 
-      await invalidateCache(session.user.id, "dashboard");
-      revalidatePath("/");
+      await invalidateCache(session.user.id, "dashboard:*");
+      revalidatePath("/", "layout");
       publishEvent(session.user.id, "salary:updated", {});
       return NextResponse.json({ success: true });
     }
@@ -250,9 +250,8 @@ export async function POST(request: Request) {
       })
       .returning();
 
-    await invalidateCache(session.user.id, "dashboard", "expenses");
-    revalidatePath("/");
-    revalidatePath("/expenses");
+    await invalidateCache(session.user.id, "dashboard:*", "expenses");
+    revalidatePath("/", "layout");
     publishEvent(session.user.id, `${isIncome ? "income" : "expense"}:created`, {
       id: exp[0].id,
     });
@@ -297,9 +296,8 @@ export async function PUT(request: Request) {
       .where(eq(expenses.id, id))
       .returning();
 
-    await invalidateCache(session.user.id, "dashboard", "expenses");
-    revalidatePath("/");
-    revalidatePath("/expenses");
+    await invalidateCache(session.user.id, "dashboard:*", "expenses");
+    revalidatePath("/", "layout");
     publishEvent(session.user.id, "expense:updated", { id: updated.id });
 
     return NextResponse.json({ ...updated, amount: Number(updated.amount) });
@@ -332,9 +330,8 @@ export async function DELETE(request: Request) {
     }
 
     await db.delete(expenses).where(eq(expenses.id, id));
-    await invalidateCache(session.user.id, "dashboard", "expenses");
-    revalidatePath("/");
-    revalidatePath("/expenses");
+    await invalidateCache(session.user.id, "dashboard:*", "expenses");
+    revalidatePath("/", "layout");
     publishEvent(session.user.id, "expense:deleted", { id });
 
     return NextResponse.json({ success: true });
