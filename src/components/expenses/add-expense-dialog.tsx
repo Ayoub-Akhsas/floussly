@@ -75,6 +75,9 @@ export function AddExpenseDialog({
   } = useForm<ExpenseData>({
     resolver: zodResolver(expenseSchema),
     defaultValues: {
+      amount: 0,
+      description: "",
+      categoryId: "",
       date: new Date().toISOString().split("T")[0],
     },
   });

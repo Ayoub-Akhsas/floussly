@@ -189,6 +189,7 @@ export async function POST(request: Request) {
   try {
     const userId = session.user.id;
     const body = await request.json();
+    console.log("[POST /api/expenses] body:", JSON.stringify(body, null, 2));
 
     if (body.type === "category") {
       const cat = await db.transaction(async (tx) => {
@@ -264,7 +265,16 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(exp[0], { status: 201 });
   } catch (error) {
-    console.error("Expense API error:", error);
+    console.error("[POST /api/expenses] Error:", error);
+    if (error instanceof Error && "code" in error) {
+      console.error("[POST /api/expenses] DB error code:", (error as any).code);
+      console.error("[POST /api/expenses] DB error detail:", (error as any).detail);
+      console.error("[POST /api/expenses] DB error hint:", (error as any).hint);
+    }
+    if (error instanceof Error) {
+      console.error("[POST /api/expenses] Error message:", error.message);
+      console.error("[POST /api/expenses] Error stack:", error.stack);
+    }
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
